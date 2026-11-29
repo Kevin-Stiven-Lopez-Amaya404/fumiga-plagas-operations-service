@@ -44,6 +44,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders/*/photos/*").hasAnyRole("ADMIN", "TECHNICIAN")
                         // ADR-005: documents-service lee la orden finalizada para emitir el certificado
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders/*", "/api/v1/technicians").hasAnyRole("ADMIN", "SERVICE")
+                        // HU-CLI-004: el cliente ve sus alertas (el caso de uso filtra por su empresa)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/alerts", "/api/v1/alerts/*").hasAnyRole("ADMIN", "CUSTOMER")
+                        .requestMatchers("/api/v1/alerts/**", "/api/v1/alerts").hasRole("ADMIN")
                         .requestMatchers(ADMIN_ROUTES).hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e

@@ -1,6 +1,7 @@
 package co.fumigaplagas.operations.adapter;
 
 import co.fumigaplagas.operations.adapter.out.customers.HttpCustomerCatalog;
+import co.fumigaplagas.operations.adapter.out.persistence.JdbcAlertRepository;
 import co.fumigaplagas.operations.adapter.out.persistence.JdbcFieldRecords;
 import co.fumigaplagas.operations.adapter.out.persistence.JdbcOrderRepository;
 import co.fumigaplagas.operations.adapter.out.persistence.JdbcProductRepository;
@@ -13,6 +14,7 @@ import co.fumigaplagas.operations.application.port.in.TechniciansUseCase;
 import co.fumigaplagas.operations.application.port.out.CustomerCatalog;
 import co.fumigaplagas.operations.application.port.out.EventPublisher;
 import co.fumigaplagas.operations.application.usecase.FieldWork;
+import co.fumigaplagas.operations.application.usecase.ManageAlerts;
 import co.fumigaplagas.operations.application.usecase.ManageInventory;
 import co.fumigaplagas.operations.application.usecase.ManageTechnicians;
 import co.fumigaplagas.operations.application.usecase.ScheduleOrders;
@@ -82,8 +84,15 @@ public class OperationsModuleConfig {
     FieldWorkUseCase fieldWork(JdbcOrderRepository orders, JdbcProductRepository products, JdbcTechnicianRepository technicians,
                                JdbcFieldRecords records,
                                @Value("${fumiga.storage.dir:./data/files}") String storageDir,
-                               EventPublisher operationsEvents, Clock operationsClock) {
+                               EventPublisher operationsEvents, Clock operationsClock, ManageAlerts alerts) {
         return new FieldWork(orders, products, technicians, records, new LocalFileStorage(Path.of(storageDir)), operationsEvents,
-                operationsClock);
+                operationsClock, alerts);
+    }
+
+    /** HU-ADM-012: alertas (RN-OPS-09). Se ejecutan dentro de la transaccion de la sincronizacion al finalizar. */
+    @Bean
+    ManageAlerts manageAlerts(JdbcTemplate jdbc, JdbcFieldRecords records, ScheduleOrdersUseCase scheduleOrders,
+                              EventPublisher operationsEvents, Clock operationsClock) {
+        return new ManageAlerts(new JdbcAlertRepository(jdbc), records, scheduleOrders, operationsEvents, operationsClock);
     }
 }
