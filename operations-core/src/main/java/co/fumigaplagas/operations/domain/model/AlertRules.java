@@ -13,7 +13,7 @@ import java.util.UUID;
  * RN-OPS-08: alertas automaticas al finalizar una orden, segun lo que encontro el tecnico en cada estacion.
  * Del documento: estacion danada o faltante (media), consumo de cebo >= 75 % (media), roedor capturado (alta).
  * Agregadas el 2026-11-29, por confirmar con el dueno: lampara UV fuera de servicio o sucia, capturas altas
- * (UV >= 20 insectos, TP >= 10) y estacion sin inspeccionar. Pendiente: "brecha estructural" (necesita un campo nuevo en el formulario).
+ * (UV >= 20 insectos, TP >= 10) y estacion sin inspeccionar. Brecha estructural (alta): campo structuralBreach del formulario.
  */
 public final class AlertRules {
     public static final int UV_HIGH_CAPTURES = 20;
@@ -34,6 +34,10 @@ public final class AlertRules {
             }
             Map<String, Object> d = inspections.get(s.stationId());
             if (d == null) continue;
+            if (Boolean.TRUE.equals(d.get("structuralBreach"))) {
+                out.add(new Draft(s.stationId(), s.code(), Type.STRUCTURAL_BREACH, Severity.HIGH,
+                        "Brecha estructural en " + where, "Via de ingreso de plagas reportada por el tecnico: sellar o reparar."));
+            }
             switch (s.type()) {
                 case "EC" -> {
                     if (Boolean.TRUE.equals(d.get("rodentCaptured"))) {
