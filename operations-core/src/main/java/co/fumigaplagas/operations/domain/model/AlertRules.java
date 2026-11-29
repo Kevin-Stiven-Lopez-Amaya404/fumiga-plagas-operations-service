@@ -12,7 +12,7 @@ import java.util.UUID;
 /**
  * RN-OPS-08: alertas automaticas al finalizar una orden, segun lo que encontro el tecnico en cada estacion.
  * Del documento: estacion danada o faltante (media), consumo de cebo >= 75 % (media), roedor capturado (alta).
- * Agregadas el 2026-11-29, por confirmar con el dueno: lampara UV fuera de servicio o sucia, capturas altas
+ * Agregadas y confirmadas por el dueno el 2026-11-29: lampara UV fuera de servicio o sucia, capturas altas
  * (UV >= 20 insectos, TP >= 10) y estacion sin inspeccionar. Brecha estructural (alta): campo structuralBreach del formulario.
  */
 public final class AlertRules {
