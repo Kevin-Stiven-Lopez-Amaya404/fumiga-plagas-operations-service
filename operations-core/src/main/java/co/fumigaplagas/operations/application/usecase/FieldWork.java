@@ -4,6 +4,7 @@ import co.fumigaplagas.operations.application.port.in.FieldWorkUseCase;
 import co.fumigaplagas.operations.application.port.out.EventPublisher;
 import co.fumigaplagas.operations.application.port.out.FieldRecords;
 import co.fumigaplagas.operations.application.port.out.FileStorage;
+import co.fumigaplagas.operations.application.port.out.OrderFinalizedHook;
 import co.fumigaplagas.operations.application.port.out.OrderRepository;
 import co.fumigaplagas.operations.application.port.out.ProductRepository;
 import co.fumigaplagas.operations.application.port.out.TechnicianRepository;
@@ -37,10 +38,11 @@ public final class FieldWork implements FieldWorkUseCase {
     private final FileStorage files;
     private final EventPublisher events;
     private final Clock clock;
+    private final OrderFinalizedHook onFinalized;
 
     public FieldWork(OrderRepository orders, ProductRepository products, TechnicianRepository technicians, FieldRecords records,
                      FileStorage files,
-                     EventPublisher events, Clock clock) {
+                     EventPublisher events, Clock clock, OrderFinalizedHook onFinalized) {
         this.orders = orders;
         this.products = products;
         this.technicians = technicians;
@@ -48,6 +50,7 @@ public final class FieldWork implements FieldWorkUseCase {
         this.files = files;
         this.events = events;
         this.clock = clock;
+        this.onFinalized = onFinalized;
     }
 
     @Override
@@ -144,6 +147,7 @@ public final class FieldWork implements FieldWorkUseCase {
                 }
                 orders.update(order.finalizeOrder());
                 records.markTimestamps(order.id(), false, true);
+                onFinalized.onFinalized(order); // RN-OPS-09: alertas, en la misma transaccion
                 events.publish("operations.order.finalized", Map.of("orderId", order.id().toString(), "code", order.code(),
                         "customerId", order.customerId().toString(), "siteId", order.siteId().toString(),
                         "technicianId", technicianId.toString(), "finalizedAt", clock.instant().toString()));

@@ -111,7 +111,10 @@ final class InMemoryOperations {
             return new OrderProgress(inspections.getOrDefault(o, Map.of()).keySet(), skipped.getOrDefault(o, Map.of()).keySet(),
                     applications.getOrDefault(o, 0), noApplication.contains(o), signers.getOrDefault(o, Set.of()));
         }
-        @Override public List<InspectionRecord> inspections(UUID o) { return List.of(); }
+        @Override public List<InspectionRecord> inspections(UUID o) {
+            return inspections.getOrDefault(o, Map.of()).entrySet().stream()
+                    .map(e -> new InspectionRecord(UUID.randomUUID(), e.getKey(), null, e.getValue(), null, null)).toList();
+        }
         @Override public List<ApplicationRecord> applications(UUID o) { return List.of(); }
         @Override public List<SignatureRecord> signatures(UUID o) { return List.of(); }
         @Override public List<PhotoRecord> photos(UUID o) { return List.of(); }

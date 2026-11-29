@@ -34,7 +34,7 @@ class OrdersR2Test {
 
     private final InMemoryOperations db = new InMemoryOperations();
     private final ScheduleOrders schedule = new ScheduleOrders(db.orderRepo, db.techRepo, db.productRepo, db.catalog, db.records, db.bus);
-    private final FieldWork field = new FieldWork(db.orderRepo, db.productRepo, db.techRepo, db.records, db.files, db.bus, CLOCK);
+    private final FieldWork field = new FieldWork(db.orderRepo, db.productRepo, db.techRepo, db.records, db.files, db.bus, CLOCK, o -> {});
 
     private final UUID customer = UUID.randomUUID();
 

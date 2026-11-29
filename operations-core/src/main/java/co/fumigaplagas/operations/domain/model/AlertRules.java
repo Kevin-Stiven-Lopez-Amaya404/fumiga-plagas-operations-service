@@ -1,0 +1,85 @@
+package co.fumigaplagas.operations.domain.model;
+
+import co.fumigaplagas.operations.domain.model.Alert.Draft;
+import co.fumigaplagas.operations.domain.model.Alert.Severity;
+import co.fumigaplagas.operations.domain.model.Alert.Type;
+import co.fumigaplagas.operations.domain.model.ServiceOrder.ScopeStation;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * RN-OPS-09: alertas automaticas al finalizar una orden, segun lo que encontro el tecnico en cada estacion.
+ * Umbrales de capturas por estacion y por visita: UV >= 20 insectos, TP >= 10 (por confirmar con el dueno).
+ */
+public final class AlertRules {
+    public static final int UV_HIGH_CAPTURES = 20;
+    public static final int TP_HIGH_CAPTURES = 10;
+
+    private AlertRules() {}
+
+    public static List<Draft> evaluate(ServiceOrder order, Map<UUID, Map<String, Object>> inspections, Map<UUID, String> skipped) {
+        List<Draft> out = new ArrayList<>();
+        for (ScopeStation s : order.scope()) {
+            String where = s.code() + (s.zone() == null ? "" : " (" + s.zone() + ")");
+            String reason = skipped.get(s.stationId());
+            if (reason != null) {
+                out.add(new Draft(s.stationId(), s.code(), Type.STATION_NOT_INSPECTED, Severity.LOW,
+                        "Estacion " + s.code() + " sin inspeccionar", "Motivo del tecnico: " + reason));
+                continue;
+            }
+            Map<String, Object> d = inspections.get(s.stationId());
+            if (d == null) continue;
+            switch (s.type()) {
+                case "EC" -> {
+                    if (Boolean.TRUE.equals(d.get("rodentCaptured"))) {
+                        out.add(new Draft(s.stationId(), s.code(), Type.RODENT_CAPTURED, Severity.HIGH,
+                                "Roedor capturado en " + where, "Revisar puntos de ingreso y reforzar el control de roedores en la zona."));
+                    }
+                    String status = String.valueOf(d.get("stationStatus"));
+                    if ("DAMAGED".equals(status)) {
+                        out.add(new Draft(s.stationId(), s.code(), Type.STATION_DAMAGED, Severity.MEDIUM,
+                                "Estacion " + s.code() + " danada", "Reponer la estacion de cebo en " + where + "."));
+                    } else if ("MISSING".equals(status)) {
+                        out.add(new Draft(s.stationId(), s.code(), Type.STATION_MISSING, Severity.MEDIUM,
+                                "Estacion " + s.code() + " faltante", "La estacion no esta en su lugar: reinstalar en " + where + "."));
+                    }
+                }
+                case "UV" -> {
+                    int captures = count(d, "flies", "mosquitoes", "moths", "wasps", "others");
+                    if (captures >= UV_HIGH_CAPTURES) {
+                        out.add(new Draft(s.stationId(), s.code(), Type.HIGH_CAPTURES, Severity.MEDIUM,
+                                captures + " capturas en la lampara " + s.code(), "Capturas por encima de " + UV_HIGH_CAPTURES
+                                + ": revisar fuentes de atraccion y cerramientos en " + where + "."));
+                    }
+                    String lamp = String.valueOf(d.get("lampStatus"));
+                    if ("TUBE_BROKEN".equals(lamp) || "BALLAST_FAILING".equals(lamp)) {
+                        out.add(new Draft(s.stationId(), s.code(), Type.LAMP_FAILURE, Severity.MEDIUM,
+                                "Lampara " + s.code() + " fuera de servicio", ("TUBE_BROKEN".equals(lamp) ? "Tubo roto" : "Falla de balasto")
+                                + ": la estacion no esta capturando."));
+                    } else if ("NEEDS_CLEANING".equals(lamp)) {
+                        out.add(new Draft(s.stationId(), s.code(), Type.LAMP_FAILURE, Severity.LOW,
+                                "Lampara " + s.code() + " requiere limpieza", "Programar limpieza de la lampara en " + where + "."));
+                    }
+                }
+                case "TP" -> {
+                    int captures = count(d, "cockroaches", "ants", "spiders", "others");
+                    if (captures >= TP_HIGH_CAPTURES) {
+                        out.add(new Draft(s.stationId(), s.code(), Type.HIGH_CAPTURES, Severity.MEDIUM,
+                                captures + " capturas en la trampa " + s.code(), "Capturas por encima de " + TP_HIGH_CAPTURES
+                                + ": aplicar control focalizado de rastreros en " + where + "."));
+                    }
+                }
+                default -> { }
+            }
+        }
+        return out;
+    }
+
+    private static int count(Map<String, Object> d, String... keys) {
+        int total = 0;
+        for (String k : keys) if (d.get(k) instanceof Number n) total += n.intValue();
+        return total;
+    }
+}
