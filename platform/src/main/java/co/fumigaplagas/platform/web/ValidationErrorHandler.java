@@ -11,6 +11,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.ErrorResponse;
 
 /** Errores de formato de entrada comunes a todos los modulos. Los errores de negocio los traduce cada modulo. */
 @RestControllerAdvice
@@ -53,6 +54,16 @@ public class ValidationErrorHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorEnvelope> unexpected(Exception e) {
+        // Errores HTTP de Spring (405 metodo, 404 ruta inexistente, 415 tipo...) traen su propio estado: no son 500.
+        if (e instanceof ErrorResponse http) {
+            int status = http.getStatusCode().value();
+            ErrorEnvelope body = switch (status) {
+                case 404 -> ErrorEnvelope.of("NOT_FOUND", "La ruta no existe");
+                case 405 -> ErrorEnvelope.of("METHOD_NOT_ALLOWED", "Metodo no permitido para esta ruta");
+                default -> ErrorEnvelope.of("BAD_REQUEST", "Solicitud no valida");
+            };
+            return ResponseEntity.status(status).body(body);
+        }
         log.error("Error no controlado", e);
         return ResponseEntity.internalServerError().body(ErrorEnvelope.of("INTERNAL_ERROR", "Error interno, intenta de nuevo"));
     }
