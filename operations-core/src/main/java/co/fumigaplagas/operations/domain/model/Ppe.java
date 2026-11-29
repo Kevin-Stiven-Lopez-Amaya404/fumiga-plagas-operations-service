@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * RN-OPS-12 (por confirmar con el dueno): elementos de proteccion personal (EPP) que el tecnico debe llevar,
+ * RN-OPS-12 (confirmadas por el dueno el 2026-11-29): elementos de proteccion personal (EPP) que el tecnico debe llevar,
  * segun la categoria de los productos previstos en la orden. La base aplica a todo servicio.
  */
 public final class Ppe {

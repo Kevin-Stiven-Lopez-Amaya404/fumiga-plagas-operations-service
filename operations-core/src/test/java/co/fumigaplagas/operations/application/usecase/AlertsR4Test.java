@@ -127,8 +127,9 @@ class AlertsR4Test {
                 List.of(new ScopeStation(uv, "UV", "UV-01", "Cocina", "q1"), new ScopeStation(tp, "TP", "TP-01", "Cocina", "q2")), List.of());
         var drafts = AlertRules.evaluate(order, Map.of(
                 uv, Map.of("flies", 15, "moths", 5, "lampStatus", "NEEDS_CLEANING"),
-                tp, Map.of("cockroaches", 9)), Map.of());
-        assertEquals(List.of(Alert.Type.HIGH_CAPTURES, Alert.Type.LAMP_FAILURE), new ArrayList<>(drafts.stream().map(Alert.Draft::type).toList()));
+                tp, Map.of("cockroaches", 9, "structuralBreach", true)), Map.of());
+        assertEquals(List.of(Alert.Type.HIGH_CAPTURES, Alert.Type.LAMP_FAILURE, Alert.Type.STRUCTURAL_BREACH), new ArrayList<>(drafts.stream().map(Alert.Draft::type).toList()));
+        assertEquals(Alert.Severity.HIGH, drafts.get(2).severity()); // RN-OPS-08: brecha estructural = alta
         assertEquals(Alert.Severity.LOW, drafts.get(1).severity()); // limpieza = baja
     }
 }

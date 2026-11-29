@@ -10,6 +10,7 @@ import java.util.Set;
  * EC: baitConsumptionPct (0|25|50|75|100), rodentCaptured, baitReplaced, stationStatus (GOOD|DAMAGED|MISSING|REPLACED)
  * UV: flies, mosquitoes, moths, wasps, others (conteos), lampStatus (OK|TUBE_BROKEN|NEEDS_CLEANING|BALLAST_FAILING)
  * TP: cockroaches, ants, spiders, others (conteos)
+ * Todas: structuralBreach (opcional): hueco, puerta sin sello u otra via de ingreso de plagas.
  */
 public final class InspectionData {
     private static final Set<Integer> BAIT_LEVELS = Set.of(0, 25, 50, 75, 100);
@@ -39,6 +40,10 @@ public final class InspectionData {
             }
             default -> throw invalid("Tipo de estacion desconocido: " + stationType);
         }
+        // RN-OPS-08: el tecnico puede marcar una brecha estructural en cualquier tipo de estacion (opcional, por defecto no)
+        Object breach = raw.get("structuralBreach");
+        if (breach != null && !(breach instanceof Boolean)) throw invalid("Valor si/no invalido en 'structuralBreach'");
+        out.put("structuralBreach", Boolean.TRUE.equals(breach));
         return out;
     }
 

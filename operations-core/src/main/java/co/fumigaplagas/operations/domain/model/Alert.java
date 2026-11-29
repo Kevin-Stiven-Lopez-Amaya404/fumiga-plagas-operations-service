@@ -11,7 +11,7 @@ public record Alert(UUID id, String code, UUID customerId, UUID siteId, String c
                     Status status, UUID correctiveOrderId, Instant createdAt, Instant dueAt, Instant resolvedAt,
                     String resolutionNote) {
 
-    public enum Type { RODENT_CAPTURED, HIGH_BAIT_CONSUMPTION, HIGH_CAPTURES, STATION_DAMAGED, STATION_MISSING, LAMP_FAILURE, STATION_NOT_INSPECTED, MANUAL, CUSTOMER_REQUEST }
+    public enum Type { RODENT_CAPTURED, STRUCTURAL_BREACH, HIGH_BAIT_CONSUMPTION, HIGH_CAPTURES, STATION_DAMAGED, STATION_MISSING, LAMP_FAILURE, STATION_NOT_INSPECTED, MANUAL, CUSTOMER_REQUEST }
 
     /** RN-OPS-13: plazo de atencion segun la severidad. */
     public enum Severity {
