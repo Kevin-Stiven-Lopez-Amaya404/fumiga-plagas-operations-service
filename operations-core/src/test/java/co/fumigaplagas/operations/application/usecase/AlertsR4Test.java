@@ -81,10 +81,11 @@ class AlertsR4Test {
         finalizeWith(2, Map.of("baitConsumptionPct", 100, "rodentCaptured", true, "baitReplaced", true, "stationStatus", "DAMAGED"));
 
         List<Alert> open = alerts.search(new AlertRepository.Filter(Alert.Status.OPEN, null, null), null);
-        assertEquals(3, open.size());
+        assertEquals(4, open.size()); // roedor (alta), cebo 100 % (media), danada (media), sin inspeccionar (baja)
+        assertTrue(open.stream().anyMatch(a -> a.type() == Alert.Type.HIGH_BAIT_CONSUMPTION && a.severity() == Alert.Severity.MEDIUM));
         Alert rodent = open.stream().filter(a -> a.type() == Alert.Type.RODENT_CAPTURED).findFirst().orElseThrow();
         assertEquals(Alert.Severity.HIGH, rodent.severity());
-        assertEquals(CLOCK.instant().plus(Duration.ofHours(24)), rodent.dueAt()); // RN-OPS-09
+        assertEquals(CLOCK.instant().plus(Duration.ofHours(24)), rodent.dueAt()); // RN-OPS-13
         assertTrue(rodent.code().startsWith("ALT-2026-"));
         assertTrue(open.stream().anyMatch(a -> a.type() == Alert.Type.STATION_DAMAGED && a.severity() == Alert.Severity.MEDIUM));
         assertTrue(open.stream().anyMatch(a -> a.type() == Alert.Type.STATION_NOT_INSPECTED && a.severity() == Alert.Severity.LOW));

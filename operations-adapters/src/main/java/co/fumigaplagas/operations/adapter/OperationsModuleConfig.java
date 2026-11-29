@@ -89,7 +89,7 @@ public class OperationsModuleConfig {
                 operationsClock, alerts);
     }
 
-    /** HU-ADM-012: alertas (RN-OPS-09). Se ejecutan dentro de la transaccion de la sincronizacion al finalizar. */
+    /** HU-ADM-012: alertas (RN-OPS-08). Se ejecutan dentro de la transaccion de la sincronizacion al finalizar. */
     @Bean
     ManageAlerts manageAlerts(JdbcTemplate jdbc, JdbcFieldRecords records, ScheduleOrdersUseCase scheduleOrders,
                               EventPublisher operationsEvents, Clock operationsClock) {
