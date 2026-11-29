@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: operations-service
+  datasource:
+    url: ${FUMIGA_DB_URL:jdbc:postgresql://localhost:5432/fumiga}
+    username: ${FUMIGA_DB_USER:fumiga}
+    password: ${FUMIGA_DB_PASSWORD}
+  jackson:
+    time-zone: America/Bogota
+  servlet:
+    multipart:
+      max-file-size: 3MB      # RNF-05: fotos comprimidas en el telefono
+      max-request-size: 4MB
+
+server:
+  port: ${FUMIGA_OPERATIONS_PORT:8093}
+
+fumiga:
+  jwt:
+    # Sin valor por defecto a proposito: la app no arranca sin secreto (RNF-03).
+    secret: ${FUMIGA_JWT_SECRET}
+  cors:
+    allowed-origins: ${FUMIGA_CORS_ALLOWED_ORIGINS:}
+  # ADR-004: operations pide los datos del cliente y la sede a customers-service.
+  customers:
+    url: ${FUMIGA_CUSTOMERS_URL:http://localhost:8092}
+  storage:
+    dir: ${FUMIGA_STORAGE_DIR:./data/files}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
