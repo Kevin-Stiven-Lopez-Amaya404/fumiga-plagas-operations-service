@@ -10,12 +10,15 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * RN-OPS-09: alertas automaticas al finalizar una orden, segun lo que encontro el tecnico en cada estacion.
- * Umbrales de capturas por estacion y por visita: UV >= 20 insectos, TP >= 10 (por confirmar con el dueno).
+ * RN-OPS-08: alertas automaticas al finalizar una orden, segun lo que encontro el tecnico en cada estacion.
+ * Del documento: estacion danada o faltante (media), consumo de cebo >= 75 % (media), roedor capturado (alta).
+ * Agregadas el 2026-11-29, por confirmar con el dueno: lampara UV fuera de servicio o sucia, capturas altas
+ * (UV >= 20 insectos, TP >= 10) y estacion sin inspeccionar. Pendiente: "brecha estructural" (necesita un campo nuevo en el formulario).
  */
 public final class AlertRules {
     public static final int UV_HIGH_CAPTURES = 20;
     public static final int TP_HIGH_CAPTURES = 10;
+    public static final int HIGH_BAIT_CONSUMPTION_PCT = 75;
 
     private AlertRules() {}
 
@@ -36,6 +39,11 @@ public final class AlertRules {
                     if (Boolean.TRUE.equals(d.get("rodentCaptured"))) {
                         out.add(new Draft(s.stationId(), s.code(), Type.RODENT_CAPTURED, Severity.HIGH,
                                 "Roedor capturado en " + where, "Revisar puntos de ingreso y reforzar el control de roedores en la zona."));
+                    }
+                    if (d.get("baitConsumptionPct") instanceof Number pct && pct.intValue() >= HIGH_BAIT_CONSUMPTION_PCT) {
+                        out.add(new Draft(s.stationId(), s.code(), Type.HIGH_BAIT_CONSUMPTION, Severity.MEDIUM,
+                                "Consumo de cebo de " + pct.intValue() + " % en " + where,
+                                "Actividad alta de roedores: aumentar la frecuencia de revision y buscar madrigueras cerca."));
                     }
                     String status = String.valueOf(d.get("stationStatus"));
                     if ("DAMAGED".equals(status)) {

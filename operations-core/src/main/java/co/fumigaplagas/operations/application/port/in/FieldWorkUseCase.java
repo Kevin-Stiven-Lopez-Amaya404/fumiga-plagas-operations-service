@@ -22,7 +22,7 @@ public interface FieldWorkUseCase {
 
     byte[] photo(UUID orderId, UUID photoId);
 
-    /** me: carne del tecnico (HU-TEC-010). ppe: EPP por orden (HU-TEC-003, RN-OPS-08). */
+    /** me: carne del tecnico (HU-TEC-010). ppe: EPP por orden (HU-TEC-003, RN-OPS-12). */
     record FieldDay(List<ServiceOrder> orders, List<LotOption> lots, TechnicianCard me, Map<UUID, List<String>> ppe) {}
 
     /** licenseStatus null = sin CAP registrado. */

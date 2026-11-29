@@ -21,7 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private static final String[] ADMIN_ROUTES = {
-            "/api/v1/technicians/**", "/api/v1/products/**", "/api/v1/orders/**"};
+            "/api/v1/technicians/**", "/api/v1/products/**", "/api/v1/orders/**", "/api/v1/dashboard"};
 
     /** App del tecnico (ADR-003). */
     private static final String[] TECHNICIAN_ROUTES = {"/api/v1/me/orders", "/api/v1/sync"};

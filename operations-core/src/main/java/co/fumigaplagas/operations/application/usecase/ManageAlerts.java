@@ -48,8 +48,8 @@ public class ManageAlerts implements OrderFinalizedHook {
     }
 
     /**
-     * RN-OPS-09: al finalizar, (1) se levantan las alertas de lo que encontro el tecnico y
-     * (2) si era una visita correctiva, sus alertas quedan resueltas.
+     * Al finalizar, (1) se levantan las alertas de lo que encontro el tecnico (RN-OPS-08) y
+     * (2) si era una visita correctiva (RN-OPS-09), sus alertas quedan resueltas.
      */
     @Override
     public void onFinalized(ServiceOrder order) {
@@ -76,7 +76,7 @@ public class ManageAlerts implements OrderFinalizedHook {
                 new Draft(null, null, type, severity, c.title().trim(), c.description() == null ? null : c.description().trim()));
     }
 
-    /** Programa una visita correctiva (una orden normal de la agenda, ligada a la alerta). */
+    /** RN-OPS-09: programa una visita correctiva (una orden normal de la agenda, ligada a la alerta). */
     public ServiceOrder scheduleCorrectiveVisit(UUID alertId, LocalDate date, LocalTime start, LocalTime end, UUID technicianId) {
         Alert alert = get(alertId, null);
         if (alert.status() == Alert.Status.RESOLVED) throw OperationsException.conflict("OPS_ALERT_RESOLVED", "La alerta ya esta resuelta");

@@ -225,7 +225,7 @@ class OrdersR2Test {
         var day = field.myOrders(f.tech().id(), TODAY, TODAY.plusDays(1));
         assertEquals(1, day.orders().size());
         assertEquals("BR-2025-09", day.lots().get(0).lotNumber());
-        // HU-TEC-010: su CAP; HU-TEC-003: EPP de la orden (RN-OPS-08)
+        // HU-TEC-010: su CAP; HU-TEC-003: EPP de la orden (RN-OPS-12)
         assertEquals(f.tech().code(), day.me().code());
         assertEquals(License.Status.VALID, day.me().licenseStatus());
         assertEquals(Ppe.BASE, day.ppe().get(f.order().id()));

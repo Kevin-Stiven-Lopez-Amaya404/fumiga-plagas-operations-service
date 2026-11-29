@@ -147,7 +147,7 @@ public final class FieldWork implements FieldWorkUseCase {
                 }
                 orders.update(order.finalizeOrder());
                 records.markTimestamps(order.id(), false, true);
-                onFinalized.onFinalized(order); // RN-OPS-09: alertas, en la misma transaccion
+                onFinalized.onFinalized(order); // RN-OPS-08: alertas, en la misma transaccion
                 events.publish("operations.order.finalized", Map.of("orderId", order.id().toString(), "code", order.code(),
                         "customerId", order.customerId().toString(), "siteId", order.siteId().toString(),
                         "technicianId", technicianId.toString(), "finalizedAt", clock.instant().toString()));
