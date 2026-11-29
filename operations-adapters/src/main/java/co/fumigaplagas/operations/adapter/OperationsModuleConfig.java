@@ -79,10 +79,11 @@ public class OperationsModuleConfig {
     }
 
     @Bean
-    FieldWorkUseCase fieldWork(JdbcOrderRepository orders, JdbcProductRepository products, JdbcFieldRecords records,
+    FieldWorkUseCase fieldWork(JdbcOrderRepository orders, JdbcProductRepository products, JdbcTechnicianRepository technicians,
+                               JdbcFieldRecords records,
                                @Value("${fumiga.storage.dir:./data/files}") String storageDir,
                                EventPublisher operationsEvents, Clock operationsClock) {
-        return new FieldWork(orders, products, records, new LocalFileStorage(Path.of(storageDir)), operationsEvents,
+        return new FieldWork(orders, products, technicians, records, new LocalFileStorage(Path.of(storageDir)), operationsEvents,
                 operationsClock);
     }
 }

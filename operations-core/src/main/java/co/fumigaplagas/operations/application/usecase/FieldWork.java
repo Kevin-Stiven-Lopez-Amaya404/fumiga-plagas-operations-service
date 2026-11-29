@@ -6,8 +6,12 @@ import co.fumigaplagas.operations.application.port.out.FieldRecords;
 import co.fumigaplagas.operations.application.port.out.FileStorage;
 import co.fumigaplagas.operations.application.port.out.OrderRepository;
 import co.fumigaplagas.operations.application.port.out.ProductRepository;
+import co.fumigaplagas.operations.application.port.out.TechnicianRepository;
 import co.fumigaplagas.operations.domain.OperationsException;
 import co.fumigaplagas.operations.domain.model.InspectionData;
+import co.fumigaplagas.operations.domain.model.License;
+import co.fumigaplagas.operations.domain.model.Ppe;
+import co.fumigaplagas.operations.domain.model.Product;
 import co.fumigaplagas.operations.domain.model.ProductLot;
 import co.fumigaplagas.operations.domain.model.ServiceOrder;
 import co.fumigaplagas.operations.domain.model.ServiceOrder.ScopeStation;
@@ -15,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,15 +32,18 @@ public final class FieldWork implements FieldWorkUseCase {
 
     private final OrderRepository orders;
     private final ProductRepository products;
+    private final TechnicianRepository technicians;
     private final FieldRecords records;
     private final FileStorage files;
     private final EventPublisher events;
     private final Clock clock;
 
-    public FieldWork(OrderRepository orders, ProductRepository products, FieldRecords records, FileStorage files,
+    public FieldWork(OrderRepository orders, ProductRepository products, TechnicianRepository technicians, FieldRecords records,
+                     FileStorage files,
                      EventPublisher events, Clock clock) {
         this.orders = orders;
         this.products = products;
+        this.technicians = technicians;
         this.records = records;
         this.files = files;
         this.events = events;
@@ -53,7 +61,17 @@ public final class FieldWork implements FieldWorkUseCase {
                         .map(l -> new LotOption(l.id(), p.id(), p.commercialName(), p.registryNumber(), l.lotNumber(),
                                 p.unit(), l.expiresOn(), l.stock())))
                 .toList();
-        return new FieldDay(mine, lots);
+        Map<UUID, List<String>> ppe = new LinkedHashMap<>();
+        for (ServiceOrder o : mine) {
+            ppe.put(o.id(), Ppe.forCategories(o.plannedProducts().stream()
+                    .map(pp -> products.findById(pp.productId()).map(Product::category).orElse(null)).toList()));
+        }
+        TechnicianCard me = technicians.findById(technicianId).map(t -> {
+            License l = technicians.currentLicense(technicianId).orElse(null);
+            return new TechnicianCard(t.code(), t.fullName(), l == null ? null : l.number(), l == null ? null : l.issuer(),
+                    l == null ? null : l.expiresOn(), l == null ? null : l.statusOn(today));
+        }).orElse(null);
+        return new FieldDay(mine, lots, me, ppe);
     }
 
     @Override
