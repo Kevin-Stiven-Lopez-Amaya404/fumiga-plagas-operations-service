@@ -42,6 +42,8 @@ public class SecurityConfig {
                         .requestMatchers(TECHNICIAN_ROUTES).hasRole("TECHNICIAN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/orders/*/photos").hasRole("TECHNICIAN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders/*/photos/*").hasAnyRole("ADMIN", "TECHNICIAN")
+                        // ADR-005: documents-service lee la orden finalizada para emitir el certificado
+                        .requestMatchers(HttpMethod.GET, "/api/v1/orders/*", "/api/v1/technicians").hasAnyRole("ADMIN", "SERVICE")
                         .requestMatchers(ADMIN_ROUTES).hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e
