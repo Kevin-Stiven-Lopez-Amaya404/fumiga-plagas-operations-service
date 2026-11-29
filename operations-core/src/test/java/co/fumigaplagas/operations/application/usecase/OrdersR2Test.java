@@ -10,6 +10,8 @@ import co.fumigaplagas.operations.application.port.in.FieldWorkUseCase.SyncResul
 import co.fumigaplagas.operations.application.port.in.ScheduleOrdersUseCase.CreateCommand;
 import co.fumigaplagas.operations.domain.OperationsException;
 import co.fumigaplagas.operations.domain.model.InspectionData;
+import co.fumigaplagas.operations.domain.model.License;
+import co.fumigaplagas.operations.domain.model.Ppe;
 import co.fumigaplagas.operations.domain.model.Product;
 import co.fumigaplagas.operations.domain.model.ProductLot;
 import co.fumigaplagas.operations.domain.model.Recurrence;
@@ -32,7 +34,7 @@ class OrdersR2Test {
 
     private final InMemoryOperations db = new InMemoryOperations();
     private final ScheduleOrders schedule = new ScheduleOrders(db.orderRepo, db.techRepo, db.productRepo, db.catalog, db.records, db.bus);
-    private final FieldWork field = new FieldWork(db.orderRepo, db.productRepo, db.records, db.files, db.bus, CLOCK);
+    private final FieldWork field = new FieldWork(db.orderRepo, db.productRepo, db.techRepo, db.records, db.files, db.bus, CLOCK);
 
     private final UUID customer = UUID.randomUUID();
 
@@ -223,5 +225,9 @@ class OrdersR2Test {
         var day = field.myOrders(f.tech().id(), TODAY, TODAY.plusDays(1));
         assertEquals(1, day.orders().size());
         assertEquals("BR-2025-09", day.lots().get(0).lotNumber());
+        // HU-TEC-010: su CAP; HU-TEC-003: EPP de la orden (RN-OPS-08)
+        assertEquals(f.tech().code(), day.me().code());
+        assertEquals(License.Status.VALID, day.me().licenseStatus());
+        assertEquals(Ppe.BASE, day.ppe().get(f.order().id()));
     }
 }

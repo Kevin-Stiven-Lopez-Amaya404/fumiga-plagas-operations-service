@@ -1,5 +1,6 @@
 package co.fumigaplagas.operations.application.port.in;
 
+import co.fumigaplagas.operations.domain.model.License;
 import co.fumigaplagas.operations.domain.model.ServiceOrder;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -21,7 +22,12 @@ public interface FieldWorkUseCase {
 
     byte[] photo(UUID orderId, UUID photoId);
 
-    record FieldDay(List<ServiceOrder> orders, List<LotOption> lots) {}
+    /** me: carne del tecnico (HU-TEC-010). ppe: EPP por orden (HU-TEC-003, RN-OPS-08). */
+    record FieldDay(List<ServiceOrder> orders, List<LotOption> lots, TechnicianCard me, Map<UUID, List<String>> ppe) {}
+
+    /** licenseStatus null = sin CAP registrado. */
+    record TechnicianCard(String code, String fullName, String licenseNumber, String licenseIssuer, LocalDate licenseExpiresOn,
+                          License.Status licenseStatus) {}
 
     record LotOption(UUID lotId, UUID productId, String productName, String registryNumber, String lotNumber, String unit,
                      LocalDate expiresOn, BigDecimal stock) {}
