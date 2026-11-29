@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Patron Outbox (docs/02-domain/domain-events.md): el evento se guarda en la tabla outbox del esquema del modulo,
- * en la MISMA transaccion que el cambio. shortcut: aun no hay relay que lo publique; se agrega cuando un modulo consuma eventos (R2).
+ * en la MISMA transaccion que el cambio. OutboxRelay (ADR-005) lo publica luego en RabbitMQ.
  */
 public class JdbcOutbox {
     private final JdbcTemplate jdbc;
