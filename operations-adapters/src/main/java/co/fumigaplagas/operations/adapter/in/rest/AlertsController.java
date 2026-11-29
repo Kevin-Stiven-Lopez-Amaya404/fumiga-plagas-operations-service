@@ -51,12 +51,16 @@ public class AlertsController {
     @GetMapping
     public List<AlertView> search(@AuthenticationPrincipal AuthUser user, @RequestParam(required = false) Alert.Status status,
                                   @RequestParam(required = false) Alert.Severity severity, @RequestParam(required = false) UUID customerId) {
-        return alerts.search(new AlertRepository.Filter(status, severity, customerId), scope(user)).stream().map(this::view).toList();
+        return alerts.search(new AlertRepository.Filter(status, severity, customerId), scope(user)).stream()
+                .filter(a -> user == null || user.canSee(a.siteId())) // RN-IAM-02: un cliente, solo sus sedes
+                .map(this::view).toList();
     }
 
     @GetMapping("/{id}")
     public AlertView detail(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
-        return view(alerts.get(id, scope(user)));
+        Alert a = alerts.get(id, scope(user));
+        if (user != null && !user.canSee(a.siteId())) throw co.fumigaplagas.operations.domain.OperationsException.notFound("OPS_ALERT_NOT_FOUND", "Alerta no encontrada");
+        return view(a);
     }
 
     @PostMapping
