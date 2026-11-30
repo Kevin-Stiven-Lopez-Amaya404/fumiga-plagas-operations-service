@@ -41,7 +41,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers(TECHNICIAN_ROUTES).hasRole("TECHNICIAN")
                         // Portal del cliente (RN-IAM-02: el controlador limita todo a su empresa)
-                        .requestMatchers("/api/v1/me/services", "/api/v1/me/services/*", "/api/v1/me/indicators", "/api/v1/me/alerts").hasRole("CUSTOMER")
+                        .requestMatchers("/api/v1/me/services", "/api/v1/me/services/*", "/api/v1/me/services/*/photos/*", "/api/v1/me/indicators", "/api/v1/me/alerts").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/orders/*/photos").hasRole("TECHNICIAN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders/*/photos/*").hasAnyRole("ADMIN", "TECHNICIAN")
                         // ADR-005: documents-service lee la orden finalizada para emitir el certificado
