@@ -1,5 +1,6 @@
 package co.fumigaplagas.operations.adapter.in.rest;
 
+import co.fumigaplagas.operations.application.port.in.FieldWorkUseCase;
 import co.fumigaplagas.operations.application.port.in.ScheduleOrdersUseCase;
 import co.fumigaplagas.operations.application.port.in.ScheduleOrdersUseCase.OrderDetail;
 import co.fumigaplagas.operations.application.port.out.OrderRepository;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -30,6 +32,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -42,14 +45,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class CustomerPortalController {
     private final ScheduleOrdersUseCase orders;
     private final ManageAlerts alerts;
+    private final FieldWorkUseCase field;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    public CustomerPortalController(ScheduleOrdersUseCase orders, ManageAlerts alerts, JdbcTemplate jdbc, TransactionTemplate tx,
+    public CustomerPortalController(ScheduleOrdersUseCase orders, ManageAlerts alerts, FieldWorkUseCase field, JdbcTemplate jdbc, TransactionTemplate tx,
                                     Clock operationsClock) {
         this.orders = orders;
         this.alerts = alerts;
+        this.field = field;
         this.jdbc = jdbc;
         this.tx = tx;
         this.clock = operationsClock;
@@ -71,18 +76,31 @@ public class CustomerPortalController {
         return d;
     }
 
+    /** Fotos del servicio para el cliente (evidencia de su propia orden). */
+    @GetMapping("/services/{id}/photos/{photoId}")
+    public ResponseEntity<byte[]> photo(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id, @PathVariable UUID photoId) {
+        service(user, id); // 404 si la orden no es de su empresa o de una sede que no puede ver
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).body(field.photo(id, photoId));
+    }
+
     public record SiteIndicator(UUID siteId, String siteName, int stations, int services, int insects, int rodents) {}
 
     public record MonthIndicator(String month, int insects, int rodents) {}
 
+    /** Capturas de una especie este mes y el anterior (Stitch "Capturas del mes por especie"). */
+    public record SpeciesIndicator(String key, int thisMonth, int lastMonth) {}
+
     public record Indicators(int servicesThisMonth, int servicesFinalizedThisMonth, int openAlerts, List<SiteIndicator> sites,
-                             List<MonthIndicator> months) {}
+                             List<MonthIndicator> months, List<SpeciesIndicator> species, Integer baitAvgPct) {}
+
+    private static final List<String> SPECIES = List.of("flies", "mosquitoes", "moths", "wasps", "cockroaches", "ants", "spiders", "others");
 
     /** HU-CLI-005: capturas por sede y por mes (ultimos 6 meses), servicios del mes y alertas abiertas. */
     @GetMapping("/indicators")
-    public Indicators indicators(@AuthenticationPrincipal AuthUser user) {
+    public Indicators indicators(@AuthenticationPrincipal AuthUser user, @RequestParam(required = false) UUID siteId) {
         UUID c = customer(user);
-        UUID[] allowed = user.siteIds().toArray(new UUID[0]); // RN-IAM-02
+        if (siteId != null && !user.canSee(siteId)) throw OperationsException.notFound("OPS_SITE_NOT_FOUND", "Sede no encontrada");
+        UUID[] allowed = siteId != null ? new UUID[] {siteId} : user.siteIds().toArray(new UUID[0]); // RN-IAM-02
         LocalDate today = LocalDate.now(clock);
         YearMonth month = YearMonth.from(today);
         Date since = Date.valueOf(month.minusMonths(5).atDay(1));
@@ -111,7 +129,29 @@ public class CustomerPortalController {
         Integer finalized = jdbc.queryForObject("SELECT count(*) FROM operations.service_order WHERE customer_id = ? AND site_id = ANY (?) AND scheduled_date BETWEEN ? AND ? AND status = 'finalized'",
                 Integer.class, c, allowed, Date.valueOf(month.atDay(1)), Date.valueOf(month.atEndOfMonth()));
         Integer open = jdbc.queryForObject("SELECT count(*) FROM operations.alert WHERE customer_id = ? AND site_id = ANY (?) AND status <> 'resolved'", Integer.class, c, allowed);
-        return new Indicators(scheduled, finalized, open, sites, months);
+        Date thisStart = Date.valueOf(month.atDay(1));
+        Date prevStart = Date.valueOf(month.minusMonths(1).atDay(1));
+        List<SpeciesIndicator> species = jdbc.query("""
+                SELECT k, COALESCE(sum(COALESCE((i.data->>k)::int, 0)) FILTER (WHERE o.scheduled_date >= ?), 0) AS cur,
+                          COALESCE(sum(COALESCE((i.data->>k)::int, 0)) FILTER (WHERE o.scheduled_date < ?), 0) AS prev
+                FROM operations.inspection i JOIN operations.service_order o ON o.id = i.order_id
+                CROSS JOIN unnest(?::text[]) AS k
+                WHERE o.customer_id = ? AND o.site_id = ANY (?) AND o.scheduled_date >= ? AND o.scheduled_date <= ?
+                GROUP BY k""",
+                (rs, n) -> new SpeciesIndicator(rs.getString("k"), rs.getInt("cur"), rs.getInt("prev")),
+                thisStart, thisStart, SPECIES.toArray(new String[0]), c, allowed, prevStart, Date.valueOf(month.atEndOfMonth()));
+        Map<String, Object> rodents = jdbc.queryForMap("""
+                SELECT count(*) FILTER (WHERE o.scheduled_date >= ? AND i.data->>'rodentCaptured' = 'true') AS cur,
+                       count(*) FILTER (WHERE o.scheduled_date < ? AND i.data->>'rodentCaptured' = 'true') AS prev,
+                       round(avg((i.data->>'baitConsumptionPct')::int) FILTER (WHERE o.scheduled_date >= ? AND i.data->>'baitConsumptionPct' IS NOT NULL)) AS bait
+                FROM operations.inspection i JOIN operations.service_order o ON o.id = i.order_id
+                WHERE o.customer_id = ? AND o.site_id = ANY (?) AND o.scheduled_date >= ? AND o.scheduled_date <= ?""",
+                thisStart, thisStart, thisStart, c, allowed, prevStart, Date.valueOf(month.atEndOfMonth()));
+        List<SpeciesIndicator> all = new java.util.ArrayList<>(SPECIES.stream()
+                .map(k -> species.stream().filter(s -> s.key().equals(k)).findFirst().orElse(new SpeciesIndicator(k, 0, 0))).toList());
+        all.add(new SpeciesIndicator("rodents", ((Number) rodents.get("cur")).intValue(), ((Number) rodents.get("prev")).intValue()));
+        Integer bait = rodents.get("bait") == null ? null : ((Number) rodents.get("bait")).intValue();
+        return new Indicators(scheduled, finalized, open, sites, months, all, bait);
     }
 
     public record RequestBodyDto(@NotNull UUID siteId, @NotBlank String title, String description, boolean urgent) {}
