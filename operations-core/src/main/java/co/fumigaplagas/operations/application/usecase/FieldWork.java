@@ -101,6 +101,15 @@ public final class FieldWork implements FieldWorkUseCase {
         Map<String, Object> p = item.payload() == null ? Map.of() : item.payload();
         Instant at = item.deviceTime() == null ? clock.instant() : item.deviceTime();
 
+        if (item.type().equals("EN_ROUTE")) {
+            ServiceOrder onTheWay = order.enRoute(technicianId);
+            if (onTheWay != order) {
+                orders.update(onTheWay);
+                events.publish("operations.order.en-route", Map.of("orderId", order.id().toString(), "code", order.code(),
+                        "customerId", order.customerId().toString(), "siteId", order.siteId().toString()));
+            }
+            return;
+        }
         if (item.type().equals("START")) {
             ServiceOrder started = order.start(technicianId);
             if (started != order) {

@@ -53,6 +53,14 @@ public record ServiceOrder(UUID id, String code, UUID customerId, UUID siteId, S
         return withStatus(Status.CANCELLED, reason.trim());
     }
 
+    /** El tecnico sale hacia la sede ("Voy en camino"): empieza el seguimiento en vivo. Reintentar no es error. */
+    public ServiceOrder enRoute(UUID technician) {
+        requireAssignedTo(technician);
+        if (status == Status.EN_ROUTE || status == Status.IN_PROGRESS) return this;
+        if (status != Status.SCHEDULED) throw OperationsException.conflict("OPS_ORDER_NOT_STARTABLE", "La orden " + code + " no se puede iniciar (" + status + ")");
+        return withStatus(Status.EN_ROUTE, null);
+    }
+
     /** El tecnico asignado inicia la orden (HU-TEC-003). Reintentar sobre una orden ya iniciada no es error. */
     public ServiceOrder start(UUID technician) {
         requireAssignedTo(technician);
