@@ -149,7 +149,7 @@ public final class FieldWork implements FieldWorkUseCase {
                 String name = text(p, "signerName", 150);
                 String svg = text(p, "svgPath", 200_000);
                 if (name == null || svg == null) throw OperationsException.invalid("OPS_SIGNATURE", "La firma necesita nombre y trazo");
-                records.upsertSignature(item.clientId(), order.id(), signer.toLowerCase(), name, svg, at);
+                records.upsertSignature(item.clientId(), order.id(), signer.toLowerCase(), name, text(p, "signerRole", 100), svg, at);
             }
             case "FINALIZE" -> {
                 List<String> missing = records.progress(order.id()).missingToFinalize(order);

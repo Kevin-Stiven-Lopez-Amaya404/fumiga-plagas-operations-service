@@ -24,7 +24,7 @@ public interface FieldRecords {
 
     void setNoApplication(UUID orderId);
 
-    void upsertSignature(UUID id, UUID orderId, String signer, String signerName, String svgPath, Instant signedAt);
+    void upsertSignature(UUID id, UUID orderId, String signer, String signerName, String signerRole, String svgPath, Instant signedAt);
 
     void insertPhoto(UUID id, UUID orderId, UUID stationId, String objectKey, String contentType, Instant takenAt);
 
@@ -48,7 +48,7 @@ public interface FieldRecords {
 
     record ApplicationRecord(UUID id, String productName, String registryNumber, String lotNumber, BigDecimal quantity, String unit, String area) {}
 
-    record SignatureRecord(String signer, String signerName, String svgPath, Instant signedAt) {}
+    record SignatureRecord(String signer, String signerName, String signerRole, String svgPath, Instant signedAt) {}
 
     record PhotoRecord(UUID id, UUID stationId, Instant takenAt) {}
 }
