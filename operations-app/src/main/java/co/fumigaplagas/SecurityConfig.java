@@ -24,7 +24,7 @@ public class SecurityConfig {
             "/api/v1/technicians/**", "/api/v1/products/**", "/api/v1/orders/**", "/api/v1/dashboard"};
 
     /** App del tecnico (ADR-003). */
-    private static final String[] TECHNICIAN_ROUTES = {"/api/v1/me/orders", "/api/v1/sync"};
+    private static final String[] TECHNICIAN_ROUTES = {"/api/v1/me/orders", "/api/v1/sync", "/api/v1/me/location"};
 
     @Bean
     SecurityFilterChain api(HttpSecurity http, @Value("${fumiga.jwt.secret}") String secret, ObjectMapper json)
@@ -41,7 +41,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers(TECHNICIAN_ROUTES).hasRole("TECHNICIAN")
                         // Portal del cliente (RN-IAM-02: el controlador limita todo a su empresa)
-                        .requestMatchers("/api/v1/me/services", "/api/v1/me/services/*", "/api/v1/me/services/*/photos/*", "/api/v1/me/indicators", "/api/v1/me/alerts").hasRole("CUSTOMER")
+                        .requestMatchers("/api/v1/me/services", "/api/v1/me/services/*", "/api/v1/me/services/*/photos/*", "/api/v1/me/services/*/tracking", "/api/v1/me/indicators", "/api/v1/me/alerts").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/orders/tracking").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/orders/*/photos").hasRole("TECHNICIAN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders/*/photos/*").hasAnyRole("ADMIN", "TECHNICIAN")
                         // ADR-005: documents-service lee la orden finalizada para emitir el certificado

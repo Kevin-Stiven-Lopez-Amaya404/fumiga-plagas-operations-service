@@ -139,6 +139,22 @@ class OrdersR2Test {
     }
 
     @Test
+    void vayEnCaminoPasaAEnRutaAvisaYLuegoSePuedeIniciar() {
+        UUID site = db.addSite(true, 1, LocalDate.of(2026, 12, 31));
+        Technician t = db.addTech(4, LocalDate.of(2028, 1, 1));
+        Technician other = db.addTech(5, LocalDate.of(2028, 1, 1));
+        ServiceOrder o = schedule.create(once(site, t.id(), TODAY, NINE, ELEVEN)).get(0);
+
+        assertTrue(sync(other, o, "EN_ROUTE", Map.of()).reason().contains("no esta asignada"));
+        assertEquals("ACCEPTED", sync(t, o, "EN_ROUTE", Map.of()).result());
+        assertEquals(ServiceOrder.Status.EN_ROUTE, db.orders.get(o.id()).status());
+        assertTrue(db.events.contains("operations.order.en-route"));
+        assertEquals("ACCEPTED", sync(t, o, "EN_ROUTE", Map.of()).result(), "reintentar no es error");
+        assertEquals("ACCEPTED", sync(t, o, "START", Map.of()).result());
+        assertEquals(ServiceOrder.Status.IN_PROGRESS, db.orders.get(o.id()).status());
+    }
+
+    @Test
     void flujoCompletoHastaFinalizarYPublicarEvento() {
         Fixture f = inProgressOrder(2);
         var st = f.order().scope();
