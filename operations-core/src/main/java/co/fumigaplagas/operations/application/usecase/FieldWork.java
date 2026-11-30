@@ -105,8 +105,10 @@ public final class FieldWork implements FieldWorkUseCase {
             ServiceOrder onTheWay = order.enRoute(technicianId);
             if (onTheWay != order) {
                 orders.update(onTheWay);
+                // notifications-service avisa por correo al cliente que el tecnico va en camino
                 events.publish("operations.order.en-route", Map.of("orderId", order.id().toString(), "code", order.code(),
-                        "customerId", order.customerId().toString(), "siteId", order.siteId().toString()));
+                        "customerId", order.customerId().toString(), "siteId", order.siteId().toString(),
+                        "siteName", order.site().siteName(), "serviceType", order.serviceType()));
             }
             return;
         }
