@@ -61,12 +61,18 @@ public class CustomerPortalController {
     }
 
     /** Servicios de los ultimos 6 meses y los proximos 2, los mas recientes primero. */
+    /** La orden tal cual (mismo JSON de siempre) mas el nombre del tecnico asignado (Stitch "Mis servicios": "Tecnico: ..."). */
+    public record PortalService(@com.fasterxml.jackson.annotation.JsonUnwrapped ServiceOrder order, String technicianName) {}
+
     @GetMapping("/services")
-    public List<ServiceOrder> services(@AuthenticationPrincipal AuthUser user) {
+    public List<PortalService> services(@AuthenticationPrincipal AuthUser user) {
         LocalDate today = LocalDate.now(clock);
+        Map<UUID, String> names = new java.util.HashMap<>();
+        jdbc.query("SELECT id, full_name FROM operations.technician", rs -> { names.put(rs.getObject("id", UUID.class), rs.getString("full_name")); });
         return orders.search(new OrderRepository.Filter(today.minusMonths(6), today.plusMonths(2), null, null, customer(user), false)).stream()
                 .filter(o -> o.status() != ServiceOrder.Status.CANCELLED && user.canSee(o.siteId()))
-                .sorted(Comparator.comparing(ServiceOrder::date).reversed()).toList();
+                .sorted(Comparator.comparing(ServiceOrder::date).reversed())
+                .map(o -> new PortalService(o, o.technicianId() == null ? null : names.get(o.technicianId()))).toList();
     }
 
     @GetMapping("/services/{id}")
