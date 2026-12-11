@@ -154,6 +154,32 @@ public class CustomerPortalController {
         return new Indicators(scheduled, finalized, open, sites, months, all, bait);
     }
 
+    public record Rating(int stars, String comment, java.time.Instant ratedAt) {}
+
+    public record RatingDto(@jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(5) int stars,
+                            @jakarta.validation.constraints.Size(max = 500) String comment) {}
+
+    /** Calificacion que el cliente dio a un servicio (404 si aun no lo califica). */
+    @GetMapping("/services/{id}/rating")
+    public ResponseEntity<Rating> rating(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
+        service(user, id);
+        List<Rating> r = jdbc.query("SELECT stars, comment, rated_at FROM operations.service_rating WHERE order_id = ?",
+                (rs, n) -> new Rating(rs.getInt("stars"), rs.getString("comment"), rs.getTimestamp("rated_at").toInstant()), id);
+        return r.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(r.get(0));
+    }
+
+    /** El cliente califica un servicio finalizado, una sola vez (1 a 5 y comentario opcional). */
+    @PostMapping("/services/{id}/rating")
+    public ResponseEntity<Rating> rate(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id, @Valid @RequestBody RatingDto r) {
+        OrderDetail d = service(user, id);
+        if (d.order().status() != ServiceOrder.Status.FINALIZED) throw OperationsException.invalid("OPS_RATING_NOT_FINALIZED", "Solo se califica un servicio finalizado");
+        String comment = r.comment() == null || r.comment().isBlank() ? null : r.comment().trim();
+        int n = jdbc.update("INSERT INTO operations.service_rating (order_id, stars, comment, rated_by) VALUES (?, ?, ?, ?) ON CONFLICT (order_id) DO NOTHING",
+                id, r.stars(), comment, user.userId());
+        if (n == 0) throw OperationsException.conflict("OPS_RATING_EXISTS", "Este servicio ya fue calificado");
+        return ResponseEntity.status(HttpStatus.CREATED).body(new Rating(r.stars(), comment, clock.instant()));
+    }
+
     public record RequestBodyDto(@NotNull UUID siteId, @NotBlank String title, String description, boolean urgent) {}
 
     /** HU-CLI-004 / HU-CLI-006: el cliente pide una revision o un servicio. Llega al administrador como alerta. */

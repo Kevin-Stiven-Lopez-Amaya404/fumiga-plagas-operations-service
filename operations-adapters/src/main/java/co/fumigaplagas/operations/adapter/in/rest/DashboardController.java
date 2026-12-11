@@ -27,7 +27,8 @@ public class DashboardController {
         this.clock = operationsClock;
     }
 
-    public record TechnicianDay(String code, String fullName, int orders, int finalized) {}
+    /** rating: promedio de las calificaciones de los clientes en los ultimos 90 dias (null si no tiene). */
+    public record TechnicianDay(String code, String fullName, int orders, int finalized, Double rating, int ratings) {}
 
     public record MonthCaptures(String month, int insects, int rodents) {}
 
@@ -46,11 +47,16 @@ public class DashboardController {
                 rs -> { byStatus.put(rs.getString("s"), rs.getInt("n")); }, day);
 
         List<TechnicianDay> techs = jdbc.query("""
-                SELECT t.code, t.full_name, count(o.id) AS orders, count(o.id) FILTER (WHERE o.status = 'finalized') AS done
+                SELECT t.code, t.full_name, count(o.id) AS orders, count(o.id) FILTER (WHERE o.status = 'finalized') AS done,
+                       (SELECT round(avg(r.stars), 1) FROM operations.service_rating r JOIN operations.service_order x ON x.id = r.order_id
+                          WHERE x.technician_id = t.id AND r.rated_at >= now() - interval '90 days') AS rating,
+                       (SELECT count(*) FROM operations.service_rating r JOIN operations.service_order x ON x.id = r.order_id
+                          WHERE x.technician_id = t.id AND r.rated_at >= now() - interval '90 days') AS ratings
                 FROM operations.technician t
                 LEFT JOIN operations.service_order o ON o.technician_id = t.id AND o.scheduled_date = ? AND o.status <> 'cancelled'
-                GROUP BY t.code, t.full_name ORDER BY orders DESC, t.code""",
-                (rs, i) -> new TechnicianDay(rs.getString("code"), rs.getString("full_name"), rs.getInt("orders"), rs.getInt("done")), day);
+                GROUP BY t.id, t.code, t.full_name ORDER BY orders DESC, t.code""",
+                (rs, i) -> new TechnicianDay(rs.getString("code"), rs.getString("full_name"), rs.getInt("orders"), rs.getInt("done"),
+                        rs.getObject("rating") == null ? null : rs.getDouble("rating"), rs.getInt("ratings")), day);
 
         int unassigned = count("SELECT count(*) FROM operations.service_order WHERE technician_id IS NULL AND status = 'scheduled' AND scheduled_date >= ?", day);
         int monthScheduled = count("SELECT count(*) FROM operations.service_order WHERE scheduled_date BETWEEN ? AND ? AND status <> 'cancelled'", first, last);

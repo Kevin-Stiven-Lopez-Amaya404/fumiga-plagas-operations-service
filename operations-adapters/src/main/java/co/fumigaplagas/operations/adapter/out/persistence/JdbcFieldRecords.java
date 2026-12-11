@@ -72,12 +72,12 @@ public class JdbcFieldRecords implements FieldRecords {
     }
 
     @Override
-    public void upsertSignature(UUID id, UUID orderId, String signer, String signerName, String svgPath, Instant signedAt) {
+    public void upsertSignature(UUID id, UUID orderId, String signer, String signerName, String signerRole, String svgPath, Instant signedAt) {
         jdbc.update("""
-                INSERT INTO operations.signature (id, order_id, signer, signer_name, svg_path, signed_at) VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT (order_id, signer) DO UPDATE SET signer_name = EXCLUDED.signer_name, svg_path = EXCLUDED.svg_path,
+                INSERT INTO operations.signature (id, order_id, signer, signer_name, signer_role, svg_path, signed_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (order_id, signer) DO UPDATE SET signer_name = EXCLUDED.signer_name, signer_role = EXCLUDED.signer_role, svg_path = EXCLUDED.svg_path,
                   signed_at = EXCLUDED.signed_at""",
-                id, orderId, signer, signerName, svgPath, Timestamp.from(signedAt));
+                id, orderId, signer, signerName, signerRole, svgPath, Timestamp.from(signedAt));
     }
 
     @Override
@@ -137,7 +137,7 @@ public class JdbcFieldRecords implements FieldRecords {
     @Override
     public List<SignatureRecord> signatures(UUID orderId) {
         return jdbc.query("SELECT * FROM operations.signature WHERE order_id = ? ORDER BY signer DESC",
-                (rs, n) -> new SignatureRecord(rs.getString("signer").toUpperCase(Locale.ROOT), rs.getString("signer_name"),
+                (rs, n) -> new SignatureRecord(rs.getString("signer").toUpperCase(Locale.ROOT), rs.getString("signer_name"), rs.getString("signer_role"),
                         rs.getString("svg_path"), rs.getTimestamp("signed_at").toInstant()), orderId);
     }
 
