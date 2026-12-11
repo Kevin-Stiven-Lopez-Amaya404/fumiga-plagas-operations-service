@@ -95,4 +95,19 @@ public class OperationsModuleConfig {
                               EventPublisher operationsEvents, Clock operationsClock) {
         return new ManageAlerts(new JdbcAlertRepository(jdbc), records, scheduleOrders, operationsEvents, operationsClock);
     }
+
+    /** Resumen mensual al cliente: el job lo publica el dia 1; notifications envia el correo. */
+    @Bean
+    co.fumigaplagas.operations.application.usecase.MonthlySummaries monthlySummaries(JdbcTemplate jdbc, EventPublisher operationsEvents,
+                                                                                    Clock operationsClock) {
+        return new co.fumigaplagas.operations.application.usecase.MonthlySummaries(
+                new co.fumigaplagas.operations.adapter.out.persistence.JdbcMonthlySummarySource(jdbc), operationsEvents, operationsClock);
+    }
+
+    @Bean
+    co.fumigaplagas.operations.adapter.in.schedule.MonthlySummaryJob monthlySummaryJob(
+            co.fumigaplagas.operations.application.usecase.MonthlySummaries monthlySummaries,
+            org.springframework.transaction.support.TransactionTemplate tx) {
+        return new co.fumigaplagas.operations.adapter.in.schedule.MonthlySummaryJob(monthlySummaries, tx);
+    }
 }
