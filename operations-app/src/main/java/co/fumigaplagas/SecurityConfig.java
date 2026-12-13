@@ -24,7 +24,7 @@ public class SecurityConfig {
             "/api/v1/technicians/**", "/api/v1/products/**", "/api/v1/orders/**", "/api/v1/dashboard"};
 
     /** App del tecnico (ADR-003). */
-    private static final String[] TECHNICIAN_ROUTES = {"/api/v1/me/orders", "/api/v1/sync", "/api/v1/me/location"};
+    private static final String[] TECHNICIAN_ROUTES = {"/api/v1/me/orders", "/api/v1/sync", "/api/v1/me/location", "/api/v1/me/last-readings"};
 
     @Bean
     SecurityFilterChain api(HttpSecurity http, @Value("${fumiga.jwt.secret}") String secret, ObjectMapper json)

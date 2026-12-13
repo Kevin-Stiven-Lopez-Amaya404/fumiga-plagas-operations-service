@@ -59,7 +59,7 @@ public final class AlertRules {
                     }
                 }
                 case "UV" -> {
-                    int captures = count(d, "flies", "mosquitoes", "moths", "wasps", "others");
+                    int captures = count(d, InspectionData.UV_COUNTERS.toArray(new String[0]));
                     if (captures >= UV_HIGH_CAPTURES) {
                         out.add(new Draft(s.stationId(), s.code(), Type.HIGH_CAPTURES, Severity.MEDIUM,
                                 captures + " capturas en la lampara " + s.code(), "Capturas por encima de " + UV_HIGH_CAPTURES

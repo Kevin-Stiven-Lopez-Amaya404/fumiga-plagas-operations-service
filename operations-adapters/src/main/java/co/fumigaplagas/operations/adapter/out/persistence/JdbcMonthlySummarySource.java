@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Datos del resumen mensual por empresa: servicios, capturas (mismas especies que Indicadores) y alertas. */
 public class JdbcMonthlySummarySource implements MonthlySummaries.Source {
-    private static final String INSECTS = "COALESCE((i.data->>'flies')::int,0)+COALESCE((i.data->>'mosquitoes')::int,0)+COALESCE((i.data->>'moths')::int,0)"
+    private static final String INSECTS = "COALESCE((i.data->>'flies')::int,0)+COALESCE((i.data->>'mosquitoes')::int,0)+COALESCE((i.data->>'moths')::int,0)+COALESCE((i.data->>'midges')::int,0)"
             + "+COALESCE((i.data->>'wasps')::int,0)+COALESCE((i.data->>'cockroaches')::int,0)+COALESCE((i.data->>'ants')::int,0)"
             + "+COALESCE((i.data->>'spiders')::int,0)+COALESCE((i.data->>'others')::int,0)";
     private static final ZoneId BOGOTA = ZoneId.of("America/Bogota");
