@@ -57,7 +57,7 @@ class OrdersR2Test {
     }
 
     @Test
-    void cadaOrdenLlevaSuValorQueSeCorrigeHastaQueSeCancela() {
+    void cadaOrdenLlevaSuValorQueSeCorrigeMientrasNoEsteCancelada() {
         UUID site = db.addSite(true, 3, LocalDate.of(2026, 12, 31));
         var c = once(site, null, TODAY, NINE, ELEVEN);
         ServiceOrder o = schedule.create(new CreateCommand(c.customerId(), c.siteId(), c.serviceType(), c.date(), c.slotStart(), c.slotEnd(),

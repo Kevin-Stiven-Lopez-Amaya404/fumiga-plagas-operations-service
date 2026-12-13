@@ -115,12 +115,8 @@ public final class ScheduleOrders implements ScheduleOrdersUseCase {
     @Override
     public OrderDetail setPrice(UUID orderId, long priceCop) {
         ServiceOrder order = get(orderId);
-        Long current = orders.priceOf(orderId);
-        if (order.status() == ServiceOrder.Status.CANCELLED
-                || (order.status() == ServiceOrder.Status.FINALIZED && current != null)) {
-            throw OperationsException.conflict("OPS_PRICE_LOCKED", order.status() == ServiceOrder.Status.CANCELLED
-                    ? "La orden " + order.code() + " esta cancelada"
-                    : "La orden " + order.code() + " ya se cobro con " + current + ": corrige la cuenta de cobro en Facturacion");
+        if (order.status() == ServiceOrder.Status.CANCELLED) {
+            throw OperationsException.conflict("OPS_PRICE_LOCKED", "La orden " + order.code() + " esta cancelada");
         }
         orders.setPrice(orderId, checkedPrice(priceCop));
         events.publish("operations.order.priced", Map.of("orderId", orderId.toString(), "code", order.code(),

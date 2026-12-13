@@ -27,7 +27,7 @@ public interface ScheduleOrdersUseCase {
 
     OrderDetail detail(UUID orderId);
 
-    /** Valor del servicio: libre hasta finalizar; finalizada solo si no tenia; cancelada nunca (OPS_PRICE_LOCKED). */
+    /** Valor del servicio; cancelada nunca (OPS_PRICE_LOCKED). Ya cobrada: billing solo cobra de nuevo si se anulo la cuenta. */
     OrderDetail setPrice(UUID orderId, long priceCop);
 
     /** stationIds null = todas las estaciones activas de la sede. until null con ONCE; con recurrencia, null = fin del contrato. */
