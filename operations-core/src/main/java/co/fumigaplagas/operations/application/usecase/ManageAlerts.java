@@ -83,7 +83,7 @@ public class ManageAlerts implements OrderFinalizedHook {
         List<UUID> stations = alert.stationId() == null ? null : List.of(alert.stationId());
         ServiceOrder order = schedule.create(new CreateCommand(alert.customerId(), alert.siteId(),
                 "Visita correctiva " + alert.code() + ": " + alert.title(), date, start, end, technicianId, Recurrence.Frequency.ONCE, null,
-                stations, List.of())).get(0);
+                stations, List.of(), null)).get(0);
         alerts.update(alert.scheduled(order.id()));
         return order;
     }

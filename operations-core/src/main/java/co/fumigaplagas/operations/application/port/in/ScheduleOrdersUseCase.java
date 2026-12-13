@@ -27,14 +27,17 @@ public interface ScheduleOrdersUseCase {
 
     OrderDetail detail(UUID orderId);
 
+    /** Valor del servicio: libre hasta finalizar; finalizada solo si no tenia; cancelada nunca (OPS_PRICE_LOCKED). */
+    OrderDetail setPrice(UUID orderId, long priceCop);
+
     /** stationIds null = todas las estaciones activas de la sede. until null con ONCE; con recurrencia, null = fin del contrato. */
     record CreateCommand(UUID customerId, UUID siteId, String serviceType, LocalDate date, LocalTime slotStart,
                          LocalTime slotEnd, UUID technicianId, Recurrence.Frequency recurrence, LocalDate until,
-                         List<UUID> stationIds, List<PlannedProductInput> products) {}
+                         List<UUID> stationIds, List<PlannedProductInput> products, Long priceCop) {}
 
     record PlannedProductInput(UUID productId, String dose) {}
 
     record OrderDetail(ServiceOrder order, List<InspectionRecord> inspections, Map<UUID, String> skippedStations,
                        List<ApplicationRecord> applications, List<SignatureRecord> signatures, List<PhotoRecord> photos,
-                       List<String> missingToFinalize, Visit visit) {}
+                       List<String> missingToFinalize, Visit visit, Long priceCop) {}
 }

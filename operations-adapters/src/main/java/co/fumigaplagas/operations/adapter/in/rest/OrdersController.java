@@ -11,6 +11,7 @@ import co.fumigaplagas.operations.domain.model.ServiceOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -48,7 +50,9 @@ public class OrdersController {
     public record CreateOrderRequest(@NotNull UUID customerId, @NotNull UUID siteId, @NotBlank String serviceType,
                                      @NotNull LocalDate date, @NotNull LocalTime slotStart, @NotNull LocalTime slotEnd,
                                      UUID technicianId, Recurrence.Frequency recurrence, LocalDate until,
-                                     List<UUID> stationIds, List<@Valid ProductRequest> products) {}
+                                     List<UUID> stationIds, List<@Valid ProductRequest> products, @PositiveOrZero Long priceCop) {}
+
+    public record PriceRequest(@NotNull @PositiveOrZero Long priceCop) {}
 
     public record AssignmentRequest(UUID technicianId, LocalDate date, LocalTime slotStart, LocalTime slotEnd) {}
 
@@ -60,7 +64,7 @@ public class OrdersController {
         var products = r.products() == null ? List.<PlannedProductInput>of()
                 : r.products().stream().map(p -> new PlannedProductInput(p.productId(), p.dose())).toList();
         var cmd = new CreateCommand(r.customerId(), r.siteId(), r.serviceType(), r.date(), r.slotStart(), r.slotEnd(),
-                r.technicianId(), r.recurrence(), r.until(), r.stationIds(), products);
+                r.technicianId(), r.recurrence(), r.until(), r.stationIds(), products, r.priceCop());
         // Toda la serie recurrente en una transaccion: o se crean todas las visitas o ninguna.
         return tx.execute(s -> schedule.create(cmd));
     }
@@ -78,6 +82,11 @@ public class OrdersController {
     @GetMapping("/{id}")
     public OrderDetail detail(@PathVariable UUID id) {
         return schedule.detail(id);
+    }
+
+    @PutMapping("/{id}/price")
+    public OrderDetail price(@PathVariable UUID id, @Valid @RequestBody PriceRequest r) {
+        return tx.execute(s -> schedule.setPrice(id, r.priceCop()));
     }
 
     @PatchMapping("/{id}/assignment")

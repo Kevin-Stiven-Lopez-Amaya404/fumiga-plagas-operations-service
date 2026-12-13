@@ -71,6 +71,7 @@ public final class ScheduleOrders implements ScheduleOrdersUseCase {
                     ServiceOrder.Status.SCHEDULED, null, group, scope, planned);
             if (c.technicianId() != null) validateAssignment(order);
             orders.insert(order);
+            if (c.priceCop() != null) orders.setPrice(order.id(), checkedPrice(c.priceCop()));
             events.publish("operations.order.scheduled", event(order));
             created.add(order);
         }
@@ -108,7 +109,28 @@ public final class ScheduleOrders implements ScheduleOrdersUseCase {
         ServiceOrder order = get(orderId);
         return new OrderDetail(order, records.inspections(orderId), records.skipped(orderId), records.applications(orderId),
                 records.signatures(orderId), records.photos(orderId), records.progress(orderId).missingToFinalize(order),
-                records.visit(orderId));
+                records.visit(orderId), orders.priceOf(orderId));
+    }
+
+    @Override
+    public OrderDetail setPrice(UUID orderId, long priceCop) {
+        ServiceOrder order = get(orderId);
+        Long current = orders.priceOf(orderId);
+        if (order.status() == ServiceOrder.Status.CANCELLED
+                || (order.status() == ServiceOrder.Status.FINALIZED && current != null)) {
+            throw OperationsException.conflict("OPS_PRICE_LOCKED", order.status() == ServiceOrder.Status.CANCELLED
+                    ? "La orden " + order.code() + " esta cancelada"
+                    : "La orden " + order.code() + " ya se cobro con " + current + ": corrige la cuenta de cobro en Facturacion");
+        }
+        orders.setPrice(orderId, checkedPrice(priceCop));
+        events.publish("operations.order.priced", Map.of("orderId", orderId.toString(), "code", order.code(),
+                "priceCop", priceCop, "status", order.status().name()));
+        return detail(orderId);
+    }
+
+    private static long checkedPrice(long priceCop) {
+        if (priceCop < 0) throw OperationsException.invalid("OPS_PRICE", "El valor del servicio no puede ser negativo");
+        return priceCop;
     }
 
     /** RN-OPS-02 (CAP vigente en la fecha) y RN-OPS-03 (sin cruces de franja y sin pasar la capacidad diaria). */

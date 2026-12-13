@@ -60,6 +60,17 @@ public class JdbcOrderRepository implements OrderRepository {
     }
 
     @Override
+    public Long priceOf(UUID orderId) {
+        return jdbc.query("SELECT price_cop FROM operations.service_order WHERE id = ?", (rs, i) -> (Long) rs.getObject(1, Long.class), orderId)
+                .stream().findFirst().orElse(null);
+    }
+
+    @Override
+    public void setPrice(UUID orderId, Long priceCop) {
+        jdbc.update("UPDATE operations.service_order SET price_cop = ?, updated_at = now() WHERE id = ?", priceCop, orderId);
+    }
+
+    @Override
     public Optional<ServiceOrder> findById(UUID id) {
         return jdbc.query("SELECT * FROM operations.service_order WHERE id = ?", (rs, i) -> order(rs), id).stream().findFirst();
     }
