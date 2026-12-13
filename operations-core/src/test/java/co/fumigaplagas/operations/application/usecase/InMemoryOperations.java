@@ -41,6 +41,7 @@ final class InMemoryOperations {
     final Map<UUID, Map<UUID, String>> skipped = new HashMap<>();
     final Map<UUID, Integer> applications = new HashMap<>();
     final Set<UUID> noApplication = new HashSet<>();
+    final Map<UUID, FieldRecords.Findings> findings = new HashMap<>();
     final Map<UUID, Set<String>> signers = new HashMap<>();
     final Map<String, byte[]> blobs = new HashMap<>();
     final Map<UUID, String> photoKeys = new HashMap<>();
@@ -99,9 +100,13 @@ final class InMemoryOperations {
             inspections.computeIfAbsent(o, k -> new HashMap<>()).put(s, d);
         }
         @Override public void skipStation(UUID o, UUID s, String r) { skipped.computeIfAbsent(o, k -> new HashMap<>()).put(s, r); }
-        @Override public void insertApplication(UUID id, UUID o, UUID lot, BigDecimal q, String a, Instant at) { applications.merge(o, 1, Integer::sum); }
+        @Override public void insertApplication(UUID id, UUID o, UUID lot, BigDecimal q, String a, String pest, String m, String ct, Instant at) {
+            applications.merge(o, 1, Integer::sum);
+        }
         @Override public void setNoApplication(UUID o) { noApplication.add(o); }
-        @Override public void upsertSignature(UUID id, UUID o, String signer, String n, String role, String svg, Instant at) {
+        @Override public void saveFindings(UUID o, String level, String text) { findings.put(o, new FieldRecords.Findings(level, text)); }
+        @Override public FieldRecords.Findings findings(UUID o) { return findings.getOrDefault(o, new FieldRecords.Findings(null, null)); }
+        @Override public void upsertSignature(UUID id, UUID o, String signer, String n, String role, String doc, String svg, Instant at) {
             signers.computeIfAbsent(o, k -> new HashSet<>()).add(signer.toUpperCase());
         }
         @Override public void insertPhoto(UUID id, UUID o, UUID s, String key, String ct, Instant at) { photoKeys.put(id, key); }

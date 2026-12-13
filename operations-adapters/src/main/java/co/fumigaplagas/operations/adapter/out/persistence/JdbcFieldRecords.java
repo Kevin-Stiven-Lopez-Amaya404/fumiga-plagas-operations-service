@@ -60,10 +60,11 @@ public class JdbcFieldRecords implements FieldRecords {
     }
 
     @Override
-    public void insertApplication(UUID id, UUID orderId, UUID lotId, BigDecimal quantity, String area, Instant recordedAt) {
+    public void insertApplication(UUID id, UUID orderId, UUID lotId, BigDecimal quantity, String area, String targetPest, String method,
+                                  String controlType, Instant recordedAt) {
         jdbc.update("""
-                INSERT INTO operations.application (id, order_id, product_lot_id, quantity, area, device_recorded_at)
-                VALUES (?, ?, ?, ?, ?, ?)""", id, orderId, lotId, quantity, area, Timestamp.from(recordedAt));
+                INSERT INTO operations.application (id, order_id, product_lot_id, quantity, area, target_pest, method, control_type, device_recorded_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", id, orderId, lotId, quantity, area, targetPest, method, controlType, Timestamp.from(recordedAt));
     }
 
     @Override
@@ -72,12 +73,25 @@ public class JdbcFieldRecords implements FieldRecords {
     }
 
     @Override
-    public void upsertSignature(UUID id, UUID orderId, String signer, String signerName, String signerRole, String svgPath, Instant signedAt) {
+    public void upsertSignature(UUID id, UUID orderId, String signer, String signerName, String signerRole, String signerDocument, String svgPath,
+                                Instant signedAt) {
         jdbc.update("""
-                INSERT INTO operations.signature (id, order_id, signer, signer_name, signer_role, svg_path, signed_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT (order_id, signer) DO UPDATE SET signer_name = EXCLUDED.signer_name, signer_role = EXCLUDED.signer_role, svg_path = EXCLUDED.svg_path,
-                  signed_at = EXCLUDED.signed_at""",
-                id, orderId, signer, signerName, signerRole, svgPath, Timestamp.from(signedAt));
+                INSERT INTO operations.signature (id, order_id, signer, signer_name, signer_role, signer_document, svg_path, signed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (order_id, signer) DO UPDATE SET signer_name = EXCLUDED.signer_name, signer_role = EXCLUDED.signer_role,
+                  signer_document = EXCLUDED.signer_document, svg_path = EXCLUDED.svg_path, signed_at = EXCLUDED.signed_at""",
+                id, orderId, signer, signerName, signerRole, signerDocument, svgPath, Timestamp.from(signedAt));
+    }
+
+    @Override
+    public void saveFindings(UUID orderId, String infestationLevel, String findings) {
+        jdbc.update("UPDATE operations.service_order SET infestation_level = ?, findings = ? WHERE id = ?", infestationLevel, findings, orderId);
+    }
+
+    @Override
+    public Findings findings(UUID orderId) {
+        return jdbc.query("SELECT infestation_level, findings FROM operations.service_order WHERE id = ?",
+                (rs, n) -> new Findings(rs.getString(1), rs.getString(2)), orderId).stream().findFirst().orElse(new Findings(null, null));
     }
 
     @Override
@@ -124,20 +138,22 @@ public class JdbcFieldRecords implements FieldRecords {
     @Override
     public List<ApplicationRecord> applications(UUID orderId) {
         return jdbc.query("""
-                SELECT a.id, p.commercial_name, p.registry_number, l.lot_number, a.quantity, p.unit, a.area
+                SELECT a.id, p.commercial_name, p.active_ingredient, p.registry_number, l.lot_number, a.quantity, p.unit, a.area,
+                       a.target_pest, a.method, a.control_type
                 FROM operations.application a
                 JOIN operations.product_lot l ON l.id = a.product_lot_id
                 JOIN operations.product p ON p.id = l.product_id
                 WHERE a.order_id = ? ORDER BY a.device_recorded_at""",
-                (rs, n) -> new ApplicationRecord(rs.getObject("id", UUID.class), rs.getString("commercial_name"),
+                (rs, n) -> new ApplicationRecord(rs.getObject("id", UUID.class), rs.getString("commercial_name"), rs.getString("active_ingredient"),
                         rs.getString("registry_number"), rs.getString("lot_number"), rs.getBigDecimal("quantity"),
-                        rs.getString("unit"), rs.getString("area")), orderId);
+                        rs.getString("unit"), rs.getString("area"), rs.getString("target_pest"), rs.getString("method"),
+                        rs.getString("control_type")), orderId);
     }
 
     @Override
     public List<SignatureRecord> signatures(UUID orderId) {
         return jdbc.query("SELECT * FROM operations.signature WHERE order_id = ? ORDER BY signer DESC",
-                (rs, n) -> new SignatureRecord(rs.getString("signer").toUpperCase(Locale.ROOT), rs.getString("signer_name"), rs.getString("signer_role"),
+                (rs, n) -> new SignatureRecord(rs.getString("signer").toUpperCase(Locale.ROOT), rs.getString("signer_name"), rs.getString("signer_role"), rs.getString("signer_document"),
                         rs.getString("svg_path"), rs.getTimestamp("signed_at").toInstant()), orderId);
     }
 
