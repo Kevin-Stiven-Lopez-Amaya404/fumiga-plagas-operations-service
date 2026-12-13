@@ -39,7 +39,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // /error publico: si no, cualquier 500 se disfraza de 401
                         .requestMatchers("/actuator/health", "/error").permitAll()
+                        .requestMatchers("/api/v1/surveys/*").permitAll() // encuesta por enlace firmado (cliente 2026-12-12)
                         .requestMatchers(TECHNICIAN_ROUTES).hasRole("TECHNICIAN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/me/orders/*/survey").hasRole("TECHNICIAN")
                         // Portal del cliente (RN-IAM-02: el controlador limita todo a su empresa)
                         .requestMatchers("/api/v1/me/services", "/api/v1/me/services/*", "/api/v1/me/services/*/photos/*", "/api/v1/me/services/*/tracking", "/api/v1/me/services/*/rating", "/api/v1/me/indicators", "/api/v1/me/alerts").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders/tracking").hasRole("ADMIN")
