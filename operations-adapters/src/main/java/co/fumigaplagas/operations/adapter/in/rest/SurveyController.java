@@ -1,5 +1,6 @@
 package co.fumigaplagas.operations.adapter.in.rest;
 
+import co.fumigaplagas.operations.domain.model.SurveyAspects;
 import co.fumigaplagas.operations.domain.OperationsException;
 import co.fumigaplagas.platform.security.AuthUser;
 import jakarta.validation.Valid;
@@ -42,7 +43,8 @@ public class SurveyController {
 
     public record Survey(String orderCode, String customerName, String siteName, LocalDate date, String technicianName, boolean rated) {}
 
-    public record Answer(@Min(1) @Max(5) int stars, @Size(max = 500) String comment) {}
+    /** liked / improve: aspectos de SurveyAspects (que le gusto y que se puede mejorar). */
+    public record Answer(@Min(1) @Max(5) int stars, @Size(max = 500) String comment, @Size(max = 5) List<String> liked, @Size(max = 5) List<String> improve) {}
 
     /** Lo que el tecnico necesita para mandar la encuesta por WhatsApp desde su telefono. */
     public record Link(String url, String contactName, String contactPhone, String customerName) {}
@@ -66,8 +68,10 @@ public class SurveyController {
         UUID id = orderOf(token);
         survey(token); // solo servicios finalizados
         String comment = a.comment() == null || a.comment().isBlank() ? null : a.comment().trim();
-        int n = jdbc.update("INSERT INTO operations.service_rating (order_id, stars, comment, rated_by, source) VALUES (?, ?, ?, NULL, 'LINK') ON CONFLICT (order_id) DO NOTHING",
-                id, a.stars(), comment);
+        int n = jdbc.update("""
+                INSERT INTO operations.service_rating (order_id, stars, comment, liked, improve, rated_by, source)
+                VALUES (?, ?, ?, ?, ?, NULL, 'LINK') ON CONFLICT (order_id) DO NOTHING""",
+                id, a.stars(), comment, SurveyAspects.normalize(a.liked()), SurveyAspects.normalize(a.improve()));
         if (n == 0) throw OperationsException.conflict("OPS_RATING_EXISTS", "Este servicio ya fue calificado. ¡Gracias!");
     }
 
