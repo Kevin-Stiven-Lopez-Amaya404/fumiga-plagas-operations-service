@@ -171,6 +171,23 @@ class OrdersR2Test {
     }
 
     @Test
+    void formatoOrdenDeServicio_aplicacionInfestacionYCedula() {
+        // FMP-SST-F-037: organismo objetivo, metodo, quimico/fisico; percepcion de infestacion; CC de quien firma
+        Fixture f = inProgressOrder(1);
+        assertEquals("ACCEPTED", sync(f.tech(), f.order(), "APPLICATION", Map.of("lotId", f.lot().id().toString(), "quantity", "0.2",
+                "area", "Areas totales", "targetPest", "Roedores", "method", "Aspersion", "controlType", "CHEMICAL")).result());
+        assertEquals("REJECTED", sync(f.tech(), f.order(), "APPLICATION", Map.of("lotId", f.lot().id().toString(), "quantity", "0.1",
+                "controlType", "BIOLOGICO")).result());
+        assertEquals("REJECTED", sync(f.tech(), f.order(), "FINDINGS", Map.of("infestationLevel", "ALTA")).result());
+        assertEquals("ACCEPTED", sync(f.tech(), f.order(), "FINDINGS", Map.of("infestationLevel", "NONE", "findings", "Sin evidencia")).result());
+        assertEquals("Sin evidencia", db.records.visit(f.order().id()).findings());
+        assertEquals("ACCEPTED", sync(f.tech(), f.order(), "SIGNATURE", Map.of("signer", "CUSTOMER", "signerName", "Encargado",
+                "signerDocument", "1077840532", "svgPath", "M1 1 L2 2")).result());
+        assertEquals("REJECTED", sync(f.tech(), f.order(), "SIGNATURE", Map.of("signer", "CUSTOMER", "signerName", "Encargado",
+                "signerDocument", "<script>", "svgPath", "M1 1 L2 2")).result());
+    }
+
+    @Test
     void rn_ops_06_noSeFinalizaIncompletaYDiceQueFalta() {
         Fixture f = inProgressOrder(3);
         SyncResult r = sync(f.tech(), f.order(), "FINALIZE", Map.of());

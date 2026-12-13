@@ -20,11 +20,19 @@ public interface FieldRecords {
 
     void skipStation(UUID orderId, UUID stationId, String reason);
 
-    void insertApplication(UUID id, UUID orderId, UUID lotId, BigDecimal quantity, String area, Instant recordedAt);
+    /** FMP-SST-F-037: ademas de dosis (quantity) y sitio (area), organismo objetivo, metodo y tipo de control. */
+    void insertApplication(UUID id, UUID orderId, UUID lotId, BigDecimal quantity, String area, String targetPest, String method,
+                           String controlType, Instant recordedAt);
 
     void setNoApplication(UUID orderId);
 
-    void upsertSignature(UUID id, UUID orderId, String signer, String signerName, String signerRole, String svgPath, Instant signedAt);
+    void upsertSignature(UUID id, UUID orderId, String signer, String signerName, String signerRole, String signerDocument, String svgPath,
+                         Instant signedAt);
+
+    /** FMP-SST-F-037: percepcion de infestacion (HIGH|MEDIUM|LOW|NONE) y hallazgos generales de la visita. */
+    void saveFindings(UUID orderId, String infestationLevel, String findings);
+
+    Visit visit(UUID orderId);
 
     void insertPhoto(UUID id, UUID orderId, UUID stationId, String objectKey, String contentType, Instant takenAt);
 
@@ -46,9 +54,13 @@ public interface FieldRecords {
 
     record InspectionRecord(UUID id, UUID stationId, String stationType, Map<String, Object> data, String observation, Instant recordedAt) {}
 
-    record ApplicationRecord(UUID id, String productName, String registryNumber, String lotNumber, BigDecimal quantity, String unit, String area) {}
+    record ApplicationRecord(UUID id, String productName, String activeIngredient, String registryNumber, String lotNumber, BigDecimal quantity,
+                             String unit, String area, String targetPest, String method, String controlType) {}
 
-    record SignatureRecord(String signer, String signerName, String signerRole, String svgPath, Instant signedAt) {}
+    record SignatureRecord(String signer, String signerName, String signerRole, String signerDocument, String svgPath, Instant signedAt) {}
+
+    /** Datos de la visita para el formato FMP-SST-F-037: percepcion, hallazgos y hora real de inicio y cierre. */
+    record Visit(String infestationLevel, String findings, Instant startedAt, Instant finalizedAt) {}
 
     record PhotoRecord(UUID id, UUID stationId, Instant takenAt) {}
 }

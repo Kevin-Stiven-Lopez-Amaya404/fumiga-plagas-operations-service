@@ -107,7 +107,8 @@ public final class ScheduleOrders implements ScheduleOrdersUseCase {
     public OrderDetail detail(UUID orderId) {
         ServiceOrder order = get(orderId);
         return new OrderDetail(order, records.inspections(orderId), records.skipped(orderId), records.applications(orderId),
-                records.signatures(orderId), records.photos(orderId), records.progress(orderId).missingToFinalize(order));
+                records.signatures(orderId), records.photos(orderId), records.progress(orderId).missingToFinalize(order),
+                records.visit(orderId));
     }
 
     /** RN-OPS-02 (CAP vigente en la fecha) y RN-OPS-03 (sin cruces de franja y sin pasar la capacidad diaria). */

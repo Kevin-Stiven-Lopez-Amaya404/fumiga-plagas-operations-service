@@ -30,6 +30,7 @@ public final class FieldWork implements FieldWorkUseCase {
     /** RNF-05: las fotos llegan comprimidas (~500 KB); se rechaza lo que pase de 3 MB. */
     static final int MAX_PHOTO_BYTES = 3 * 1024 * 1024;
     private static final Set<String> PHOTO_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
+    private static final Set<String> INFESTATION = Set.of("HIGH", "MEDIUM", "LOW", "NONE");
 
     private final OrderRepository orders;
     private final ProductRepository products;
@@ -149,7 +150,18 @@ public final class FieldWork implements FieldWorkUseCase {
                 String name = text(p, "signerName", 150);
                 String svg = text(p, "svgPath", 200_000);
                 if (name == null || svg == null) throw OperationsException.invalid("OPS_SIGNATURE", "La firma necesita nombre y trazo");
-                records.upsertSignature(item.clientId(), order.id(), signer.toLowerCase(), name, text(p, "signerRole", 100), svg, at);
+                String document = text(p, "signerDocument", 20);
+                if (document != null && !document.matches("[0-9A-Za-z.\\- ]+")) {
+                    throw OperationsException.invalid("OPS_SIGNATURE", "Documento invalido: solo numeros y letras");
+                }
+                records.upsertSignature(item.clientId(), order.id(), signer.toLowerCase(), name, text(p, "signerRole", 100), document, svg, at);
+            }
+            case "FINDINGS" -> {
+                String level = text(p, "infestationLevel", 6);
+                if (level == null || !INFESTATION.contains(level)) {
+                    throw OperationsException.invalid("OPS_INFESTATION", "Percepcion de infestacion: HIGH, MEDIUM, LOW o NONE");
+                }
+                records.saveFindings(order.id(), level, text(p, "findings", 2000));
             }
             case "FINALIZE" -> {
                 List<String> missing = records.progress(order.id()).missingToFinalize(order);
@@ -184,8 +196,13 @@ public final class FieldWork implements FieldWorkUseCase {
         if (lot.stock().compareTo(qty) < 0) {
             throw OperationsException.invalid("OPS_LOT_STOCK", "El lote " + lot.lotNumber() + " solo tiene " + lot.stock() + " disponibles");
         }
+        String controlType = text(p, "controlType", 8);
+        if (controlType != null && !controlType.equals("CHEMICAL") && !controlType.equals("PHYSICAL")) {
+            throw OperationsException.invalid("OPS_CONTROL_TYPE", "Tipo de control: CHEMICAL o PHYSICAL");
+        }
         products.updateLotStock(lot.id(), lot.stock().subtract(qty));
-        records.insertApplication(clientId, order.id(), lot.id(), qty, text(p, "area", 200), at);
+        records.insertApplication(clientId, order.id(), lot.id(), qty, text(p, "area", 200), text(p, "targetPest", 100),
+                text(p, "method", 60), controlType, at);
     }
 
     @Override

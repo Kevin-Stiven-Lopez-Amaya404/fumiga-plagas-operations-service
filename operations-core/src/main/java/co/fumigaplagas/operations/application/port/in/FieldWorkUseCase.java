@@ -32,7 +32,7 @@ public interface FieldWorkUseCase {
     record LotOption(UUID lotId, UUID productId, String productName, String registryNumber, String lotNumber, String unit,
                      LocalDate expiresOn, BigDecimal stock) {}
 
-    /** type: START | INSPECTION | SKIP_STATION | APPLICATION | NO_APPLICATION | SIGNATURE | FINALIZE */
+    /** type: START | INSPECTION | SKIP_STATION | APPLICATION | NO_APPLICATION | SIGNATURE | FINDINGS | FINALIZE */
     record SyncItem(UUID clientId, String type, UUID orderId, Map<String, Object> payload, Instant deviceTime) {}
 
     /** result: ACCEPTED | DUPLICATE | REJECTED */
