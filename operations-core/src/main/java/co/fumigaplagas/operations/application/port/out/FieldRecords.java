@@ -32,7 +32,7 @@ public interface FieldRecords {
     /** FMP-SST-F-037: percepcion de infestacion (HIGH|MEDIUM|LOW|NONE) y hallazgos generales de la visita. */
     void saveFindings(UUID orderId, String infestationLevel, String findings);
 
-    Findings findings(UUID orderId);
+    Visit visit(UUID orderId);
 
     void insertPhoto(UUID id, UUID orderId, UUID stationId, String objectKey, String contentType, Instant takenAt);
 
@@ -59,7 +59,8 @@ public interface FieldRecords {
 
     record SignatureRecord(String signer, String signerName, String signerRole, String signerDocument, String svgPath, Instant signedAt) {}
 
-    record Findings(String infestationLevel, String findings) {}
+    /** Datos de la visita para el formato FMP-SST-F-037: percepcion, hallazgos y hora real de inicio y cierre. */
+    record Visit(String infestationLevel, String findings, Instant startedAt, Instant finalizedAt) {}
 
     record PhotoRecord(UUID id, UUID stationId, Instant takenAt) {}
 }

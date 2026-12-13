@@ -1,7 +1,7 @@
 package co.fumigaplagas.operations.application.port.in;
 
 import co.fumigaplagas.operations.application.port.out.FieldRecords.ApplicationRecord;
-import co.fumigaplagas.operations.application.port.out.FieldRecords.Findings;
+import co.fumigaplagas.operations.application.port.out.FieldRecords.Visit;
 import co.fumigaplagas.operations.application.port.out.FieldRecords.InspectionRecord;
 import co.fumigaplagas.operations.application.port.out.FieldRecords.PhotoRecord;
 import co.fumigaplagas.operations.application.port.out.FieldRecords.SignatureRecord;
@@ -36,5 +36,5 @@ public interface ScheduleOrdersUseCase {
 
     record OrderDetail(ServiceOrder order, List<InspectionRecord> inspections, Map<UUID, String> skippedStations,
                        List<ApplicationRecord> applications, List<SignatureRecord> signatures, List<PhotoRecord> photos,
-                       List<String> missingToFinalize, Findings findings) {}
+                       List<String> missingToFinalize, Visit visit) {}
 }

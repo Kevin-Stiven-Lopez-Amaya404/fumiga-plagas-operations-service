@@ -89,9 +89,14 @@ public class JdbcFieldRecords implements FieldRecords {
     }
 
     @Override
-    public Findings findings(UUID orderId) {
-        return jdbc.query("SELECT infestation_level, findings FROM operations.service_order WHERE id = ?",
-                (rs, n) -> new Findings(rs.getString(1), rs.getString(2)), orderId).stream().findFirst().orElse(new Findings(null, null));
+    public Visit visit(UUID orderId) {
+        return jdbc.query("SELECT infestation_level, findings, started_at, finalized_at FROM operations.service_order WHERE id = ?",
+                (rs, n) -> new Visit(rs.getString(1), rs.getString(2), instant(rs.getTimestamp(3)), instant(rs.getTimestamp(4))), orderId)
+                .stream().findFirst().orElse(new Visit(null, null, null, null));
+    }
+
+    private static Instant instant(Timestamp t) {
+        return t == null ? null : t.toInstant();
     }
 
     @Override

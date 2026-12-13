@@ -180,7 +180,7 @@ class OrdersR2Test {
                 "controlType", "BIOLOGICO")).result());
         assertEquals("REJECTED", sync(f.tech(), f.order(), "FINDINGS", Map.of("infestationLevel", "ALTA")).result());
         assertEquals("ACCEPTED", sync(f.tech(), f.order(), "FINDINGS", Map.of("infestationLevel", "NONE", "findings", "Sin evidencia")).result());
-        assertEquals("Sin evidencia", db.records.findings(f.order().id()).findings());
+        assertEquals("Sin evidencia", db.records.visit(f.order().id()).findings());
         assertEquals("ACCEPTED", sync(f.tech(), f.order(), "SIGNATURE", Map.of("signer", "CUSTOMER", "signerName", "Encargado",
                 "signerDocument", "1077840532", "svgPath", "M1 1 L2 2")).result());
         assertEquals("REJECTED", sync(f.tech(), f.order(), "SIGNATURE", Map.of("signer", "CUSTOMER", "signerName", "Encargado",
