@@ -222,17 +222,32 @@ class OrdersR2Test {
     }
 
     @Test
-    void cliente_2026_12_12_rangoUvYEvidenciaDeRoedor() {
-        var ec = Map.<String, Object>of("baitConsumptionPct", 50, "evidence", "DEAD", "baitReplaced", true, "stationStatus", "GOOD");
-        assertEquals(true, InspectionData.validate("EC", ec).get("rodentCaptured")); // muerto = capturado
-        assertEquals(false, InspectionData.validate("EC", Map.of("baitConsumptionPct", 0, "evidence", "TRACES",
-                "baitReplaced", false, "stationStatus", "GOOD")).get("rodentCaptured"));
-        assertThrows(OperationsException.class, () -> InspectionData.validate("EC", Map.of("baitConsumptionPct", 0, "evidence", "X",
-                "baitReplaced", false, "stationStatus", "GOOD")));
-        var uv = InspectionData.validate("UV", Map.of("catchRange", "26-50", "lampStatus", "OK"));
-        assertEquals("26-50", uv.get("catchRange"));
-        assertEquals(null, uv.get("flies")); // con rango no se guardan conteos
-        assertThrows(OperationsException.class, () -> InspectionData.validate("UV", Map.of("catchRange", "30", "lampStatus", "OK")));
+    void formatosEnPapel_pesoDelCeboEspeciesYRangoAutomatico() {
+        // FMP-SST-F-036: 5 g -> 2 g = 60 % consumido; evidencia muerto = capturado; caja suelta
+        var ec = InspectionData.validate("EC", Map.of("baitInitialG", 5.0, "baitFinalG", 2, "evidence", "DEAD", "baitReplaced", true,
+                "baitNewG", 5, "rodenticide", "Brodifacoum", "rodenticideSince", "2026-11-15", "stationStatus", "LOOSE"));
+        assertEquals(60, ec.get("baitConsumptionPct"));
+        assertEquals(true, ec.get("rodentCaptured"));
+        assertEquals("Brodifacoum", ec.get("rodenticide"));
+        assertEquals(0, InspectionData.consumedPct(5, 5.4)); // pesa mas por humedad: 0 %, no negativo
+        assertThrows(OperationsException.class, () -> InspectionData.validate("EC", Map.of("baitInitialG", 0, "baitFinalG", 0,
+                "evidence", "NONE", "baitReplaced", false, "stationStatus", "GOOD")));
+        assertThrows(OperationsException.class, () -> InspectionData.validate("EC", Map.of("baitInitialG", 5, "baitFinalG", 2,
+                "evidence", "NONE", "baitReplaced", false, "rodenticideSince", "15/11/2026", "stationStatus", "GOOD")));
+        // FMP-SST-F-034: conteo por especie (mosca 150, polilla 8) y el rango se calcula solo
+        var uv = InspectionData.validate("UV", Map.of("flies", 150, "moths", 8, "unitCleaned", true, "lampStatus", "OK"));
+        assertEquals("100+", uv.get("catchRange"));
+        assertEquals(0, uv.get("midges"));
+        assertEquals("26-50", InspectionData.rangeOf(26));
+        assertEquals("1-25", InspectionData.rangeOf(25));
+        // la visita siguiente precarga: si se cambio el cebo, el peso nuevo y la fecha de esa visita
+        var next = InspectionData.nextReading(ec, java.time.LocalDate.of(2026, 11, 30));
+        assertEquals(5.0, next.baitInitialG());
+        assertEquals("2026-11-30", next.rodenticideSince());
+        var kept = InspectionData.nextReading(InspectionData.validate("EC", Map.of("baitInitialG", 5, "baitFinalG", 3.5, "evidence", "NONE",
+                "baitReplaced", false, "rodenticide", "Brodifacoum", "rodenticideSince", "2026-11-15", "stationStatus", "GOOD")), java.time.LocalDate.of(2026, 11, 30));
+        assertEquals(3.5, kept.baitInitialG());
+        assertEquals("2026-11-15", kept.rodenticideSince());
     }
 
     @Test

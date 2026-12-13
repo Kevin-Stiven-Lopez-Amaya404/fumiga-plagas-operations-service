@@ -100,7 +100,7 @@ public class CustomerPortalController {
                              List<MonthIndicator> months, List<SpeciesIndicator> species, Integer baitAvgPct,
                              List<DashboardController.RangeCount> uvRanges) {}
 
-    private static final List<String> SPECIES = List.of("flies", "mosquitoes", "moths", "wasps", "cockroaches", "ants", "spiders", "others");
+    private static final List<String> SPECIES = List.of("flies", "mosquitoes", "midges", "moths", "wasps", "cockroaches", "ants", "spiders", "others");
 
     /** HU-CLI-005: capturas por sede y por mes (ultimos 6 meses), servicios del mes y alertas abiertas. */
     @GetMapping("/indicators")
@@ -111,7 +111,7 @@ public class CustomerPortalController {
         LocalDate today = LocalDate.now(clock);
         YearMonth month = YearMonth.from(today);
         Date since = Date.valueOf(month.minusMonths(5).atDay(1));
-        String insects = "COALESCE((i.data->>'flies')::int,0)+COALESCE((i.data->>'mosquitoes')::int,0)+COALESCE((i.data->>'moths')::int,0)"
+        String insects = "COALESCE((i.data->>'flies')::int,0)+COALESCE((i.data->>'mosquitoes')::int,0)+COALESCE((i.data->>'moths')::int,0)+COALESCE((i.data->>'midges')::int,0)"
                 + "+COALESCE((i.data->>'wasps')::int,0)+COALESCE((i.data->>'cockroaches')::int,0)+COALESCE((i.data->>'ants')::int,0)"
                 + "+COALESCE((i.data->>'spiders')::int,0)+COALESCE((i.data->>'others')::int,0)";
         List<SiteIndicator> sites = jdbc.query("""

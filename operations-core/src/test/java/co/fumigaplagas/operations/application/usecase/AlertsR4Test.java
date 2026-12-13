@@ -132,18 +132,4 @@ class AlertsR4Test {
         assertEquals(Alert.Severity.HIGH, drafts.get(2).severity()); // RN-OPS-08: brecha estructural = alta
         assertEquals(Alert.Severity.LOW, drafts.get(1).severity()); // limpieza = baja
     }
-
-    @Test
-    void rangoUvAltoGeneraAlerta() {
-        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
-        ServiceOrder order = new ServiceOrder(UUID.randomUUID(), "OS-1", customer, UUID.randomUUID(),
-                new ServiceOrder.SiteSnapshot("E", "S", "D", null, null), "Control", TODAY, LocalTime.of(9, 0), LocalTime.of(10, 0), null,
-                ServiceOrder.Status.IN_PROGRESS, null, null,
-                List.of(new ScopeStation(a, "UV", "UV-01", null, "q1"), new ScopeStation(b, "UV", "UV-02", null, "q2")), List.of());
-        var drafts = AlertRules.evaluate(order, Map.of(
-                a, Map.of("catchRange", "1-25", "lampStatus", "OK"),
-                b, Map.of("catchRange", "51-75", "lampStatus", "OK")), Map.of());
-        assertEquals(1, drafts.size());
-        assertEquals("51-75 capturas en la lampara UV-02", drafts.get(0).title());
-    }
 }

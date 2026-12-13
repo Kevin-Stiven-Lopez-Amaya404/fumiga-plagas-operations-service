@@ -92,7 +92,7 @@ public class DashboardController {
         // Tendencia de capturas de los ultimos 6 meses (insectos en UV/TP, roedores en EC)
         List<MonthCaptures> captures = jdbc.query("""
                 SELECT to_char(date_trunc('month', o.scheduled_date), 'YYYY-MM') AS m,
-                       sum(COALESCE((i.data->>'flies')::int, 0) + COALESCE((i.data->>'mosquitoes')::int, 0) + COALESCE((i.data->>'moths')::int, 0)
+                       sum(COALESCE((i.data->>'flies')::int, 0) + COALESCE((i.data->>'mosquitoes')::int, 0) + COALESCE((i.data->>'moths')::int, 0) + COALESCE((i.data->>'midges')::int, 0)
                          + COALESCE((i.data->>'wasps')::int, 0) + COALESCE((i.data->>'cockroaches')::int, 0) + COALESCE((i.data->>'ants')::int, 0)
                          + COALESCE((i.data->>'spiders')::int, 0) + COALESCE((i.data->>'others')::int, 0)) AS insects,
                        count(*) FILTER (WHERE i.data->>'rodentCaptured' = 'true') AS rodents

@@ -13,13 +13,12 @@ import java.util.UUID;
  * RN-OPS-08: alertas automaticas al finalizar una orden, segun lo que encontro el tecnico en cada estacion.
  * Del documento: estacion danada o faltante (media), consumo de cebo >= 75 % (media), roedor capturado (alta).
  * Agregadas y confirmadas por el dueno el 2026-11-29: lampara UV fuera de servicio o sucia, capturas altas
- * (UV >= 20 insectos, TP >= 10; con rango UV desde 26-50, el primero que pasa de 20) y estacion sin inspeccionar. Brecha estructural (alta): campo structuralBreach del formulario.
+ * (UV >= 20 insectos, TP >= 10) y estacion sin inspeccionar. Brecha estructural (alta): campo structuralBreach del formulario.
  */
 public final class AlertRules {
     public static final int UV_HIGH_CAPTURES = 20;
     public static final int TP_HIGH_CAPTURES = 10;
     public static final int HIGH_BAIT_CONSUMPTION_PCT = 75;
-    private static final List<String> HIGH_RANGES = List.of("26-50", "51-75", "76-100", "100+");
 
     private AlertRules() {}
 
@@ -60,12 +59,10 @@ public final class AlertRules {
                     }
                 }
                 case "UV" -> {
-                    Object range = d.get("catchRange");
-                    int captures = range == null ? count(d, "flies", "mosquitoes", "moths", "wasps", "others")
-                            : HIGH_RANGES.contains(range) ? UV_HIGH_CAPTURES : 0;
+                    int captures = count(d, InspectionData.UV_COUNTERS.toArray(new String[0]));
                     if (captures >= UV_HIGH_CAPTURES) {
                         out.add(new Draft(s.stationId(), s.code(), Type.HIGH_CAPTURES, Severity.MEDIUM,
-                                (range == null ? captures : range) + " capturas en la lampara " + s.code(), "Capturas por encima de " + UV_HIGH_CAPTURES
+                                captures + " capturas en la lampara " + s.code(), "Capturas por encima de " + UV_HIGH_CAPTURES
                                 + ": revisar fuentes de atraccion y cerramientos en " + where + "."));
                     }
                     String lamp = String.valueOf(d.get("lampStatus"));
