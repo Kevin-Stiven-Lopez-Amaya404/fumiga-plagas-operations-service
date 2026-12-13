@@ -60,7 +60,7 @@ class AlertsR4Test {
         UUID site = db.addSite(true, stations, LocalDate.of(2026, 12, 31));
         Technician t = db.addTech(4, LocalDate.of(2028, 1, 1));
         ServiceOrder o = schedule.create(new CreateCommand(customer, site, "Control", TODAY, LocalTime.of(9, 0), LocalTime.of(11, 0), t.id(),
-                Recurrence.Frequency.ONCE, null, null, List.of())).get(0);
+                Recurrence.Frequency.ONCE, null, null, List.of(), null)).get(0);
         sync(t, o, "START", Map.of());
         List<ScopeStation> scope = db.orders.get(o.id()).scope();
         sync(t, o, "INSPECTION", Map.of("stationId", scope.get(0).stationId().toString(), "data", firstStation));

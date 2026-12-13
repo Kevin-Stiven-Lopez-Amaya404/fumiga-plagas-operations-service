@@ -40,7 +40,7 @@ class OrdersR2Test {
 
     private CreateCommand once(UUID site, UUID tech, LocalDate date, LocalTime start, LocalTime end) {
         return new CreateCommand(customer, site, "Control integral de roedores", date, start, end, tech,
-                Recurrence.Frequency.ONCE, null, null, List.of());
+                Recurrence.Frequency.ONCE, null, null, List.of(), null);
     }
 
     // ---------- Programacion (HU-ADM-008 / 010) ----------
@@ -57,6 +57,21 @@ class OrdersR2Test {
     }
 
     @Test
+    void cadaOrdenLlevaSuValorQueSeCorrigeMientrasNoEsteCancelada() {
+        UUID site = db.addSite(true, 3, LocalDate.of(2026, 12, 31));
+        var c = once(site, null, TODAY, NINE, ELEVEN);
+        ServiceOrder o = schedule.create(new CreateCommand(c.customerId(), c.siteId(), c.serviceType(), c.date(), c.slotStart(), c.slotEnd(),
+                null, c.recurrence(), null, null, List.of(), 180_000L)).get(0);
+        assertEquals(180_000L, schedule.detail(o.id()).priceCop());
+        assertEquals(250_000L, schedule.setPrice(o.id(), 250_000).priceCop());
+        assertTrue(db.events.contains("operations.order.priced"));
+        assertEquals("OPS_PRICE", assertThrows(OperationsException.class, () -> schedule.setPrice(o.id(), -1)).code());
+        schedule.cancel(o.id(), "El cliente no estaba");
+        assertEquals("OPS_PRICE_LOCKED", assertThrows(OperationsException.class, () -> schedule.setPrice(o.id(), 1)).code());
+        assertNull(schedule.detail(schedule.create(once(site, null, TODAY, NINE, ELEVEN)).get(0).id()).priceCop()); // sin valor
+    }
+
+    @Test
     void rn_cus_03_clienteInactivoNoRecibeOrdenes() {
         UUID site = db.addSite(false, 3, LocalDate.of(2026, 12, 31));
         assertEquals("OPS_CUSTOMER_INACTIVE", assertThrows(OperationsException.class,
@@ -67,7 +82,7 @@ class OrdersR2Test {
     void rn_ops_04_recurrenciaQuincenalHastaElFinDelContrato() {
         UUID site = db.addSite(true, 3, LocalDate.of(2026, 12, 31));
         var orders = schedule.create(new CreateCommand(customer, site, "Control", TODAY, NINE, ELEVEN, null,
-                Recurrence.Frequency.BIWEEKLY, null, null, List.of()));
+                Recurrence.Frequency.BIWEEKLY, null, null, List.of(), null));
         assertEquals(List.of(TODAY, TODAY.plusWeeks(2), TODAY.plusWeeks(4), TODAY.plusWeeks(6), TODAY.plusWeeks(8), TODAY.plusWeeks(10)),
                 orders.stream().map(ServiceOrder::date).toList());
         assertTrue(orders.stream().allMatch(o -> o.recurrenceGroupId() != null && o.recurrenceGroupId().equals(orders.get(0).recurrenceGroupId())));
@@ -152,6 +167,19 @@ class OrdersR2Test {
         assertEquals("ACCEPTED", sync(t, o, "EN_ROUTE", Map.of()).result(), "reintentar no es error");
         assertEquals("ACCEPTED", sync(t, o, "START", Map.of()).result());
         assertEquals(ServiceOrder.Status.IN_PROGRESS, db.orders.get(o.id()).status());
+    }
+
+    @Test
+    void unaCasaSinEstacionesSeProgramaYSeFinalizaConLasFirmas() {
+        Fixture f = inProgressOrder(0);
+        Technician t = f.tech();
+        ServiceOrder o = f.order();
+        assertTrue(o.scope().isEmpty());
+        assertEquals("ACCEPTED", sync(t, o, "APPLICATION", Map.of("lotId", f.lot().id().toString(), "quantity", "0.2", "area", "Toda la casa")).result());
+        sync(t, o, "SIGNATURE", Map.of("signer", "TECHNICIAN", "signerName", "Roberto Mendoza", "svgPath", "M1 1 L2 2"));
+        sync(t, o, "SIGNATURE", Map.of("signer", "CUSTOMER", "signerName", "Pedro Perez", "svgPath", "M1 1 L3 3"));
+        assertEquals("ACCEPTED", sync(t, o, "FINALIZE", Map.of()).result());
+        assertEquals(ServiceOrder.Status.FINALIZED, db.orders.get(o.id()).status());
     }
 
     @Test

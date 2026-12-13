@@ -22,5 +22,10 @@ public interface OrderRepository {
 
     List<ServiceOrder> search(Filter filter);
 
+    /** Cobro por servicio (2026-12-13): valor antes de IVA, fuera de ServiceOrder para que no llegue al tecnico. null = sin valor. */
+    Long priceOf(UUID orderId);
+
+    void setPrice(UUID orderId, Long priceCop);
+
     record Filter(LocalDate from, LocalDate to, ServiceOrder.Status status, UUID technicianId, UUID customerId, boolean unassignedOnly) {}
 }

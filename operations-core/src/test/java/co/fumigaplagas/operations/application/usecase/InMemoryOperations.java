@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /** Fakes en memoria de todos los puertos de salida de operations (R2). */
 final class InMemoryOperations {
     final Map<UUID, ServiceOrder> orders = new LinkedHashMap<>();
+    final Map<UUID, Long> prices = new HashMap<>();
     final List<Technician> techs = new ArrayList<>();
     final List<License> licenses = new ArrayList<>();
     final List<Product> productList = new ArrayList<>();
@@ -54,6 +55,8 @@ final class InMemoryOperations {
         @Override public void insert(ServiceOrder o) { orders.put(o.id(), o); }
         @Override public void update(ServiceOrder o) { orders.put(o.id(), o); }
         @Override public Optional<ServiceOrder> findById(UUID id) { return Optional.ofNullable(orders.get(id)); }
+        @Override public Long priceOf(UUID id) { return prices.get(id); }
+        @Override public void setPrice(UUID id, Long p) { prices.put(id, p); }
         @Override public List<ServiceOrder> activeOfTechnicianOn(UUID t, LocalDate d) {
             return orders.values().stream().filter(o -> t.equals(o.technicianId()) && o.date().equals(d) && o.isActive()).toList();
         }

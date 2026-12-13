@@ -27,10 +27,8 @@ public record ServiceOrder(UUID id, String code, UUID customerId, UUID siteId, S
         if (slotStart == null || slotEnd == null || !slotEnd.isAfter(slotStart)) {
             throw OperationsException.invalid("OPS_ORDER_SLOT", "La franja debe terminar despues de empezar");
         }
-        if (scope == null || scope.isEmpty()) {
-            throw OperationsException.invalid("OPS_ORDER_SCOPE", "La orden necesita al menos una estacion en su alcance");
-        }
-        scope = List.copyOf(scope);
+        // Cobro por servicio (2026-12-13): una fumigacion de casa u oficina puede no tener estaciones.
+        scope = scope == null ? List.of() : List.copyOf(scope);
         plannedProducts = plannedProducts == null ? List.of() : List.copyOf(plannedProducts);
     }
 

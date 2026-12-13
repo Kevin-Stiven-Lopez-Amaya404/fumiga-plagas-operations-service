@@ -60,6 +60,18 @@ public class JdbcOrderRepository implements OrderRepository {
     }
 
     @Override
+    public Long priceOf(UUID orderId) {
+        // queryForList: price_cop NULL (orden sin valor) no puede ir en un Optional
+        List<Long> price = jdbc.queryForList("SELECT price_cop FROM operations.service_order WHERE id = ?", Long.class, orderId);
+        return price.isEmpty() ? null : price.get(0);
+    }
+
+    @Override
+    public void setPrice(UUID orderId, Long priceCop) {
+        jdbc.update("UPDATE operations.service_order SET price_cop = ?, updated_at = now() WHERE id = ?", priceCop, orderId);
+    }
+
+    @Override
     public Optional<ServiceOrder> findById(UUID id) {
         return jdbc.query("SELECT * FROM operations.service_order WHERE id = ?", (rs, i) -> order(rs), id).stream().findFirst();
     }
