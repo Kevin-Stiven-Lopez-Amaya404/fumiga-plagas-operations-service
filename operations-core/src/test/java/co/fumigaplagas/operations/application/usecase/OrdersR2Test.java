@@ -170,6 +170,19 @@ class OrdersR2Test {
     }
 
     @Test
+    void unaCasaSinEstacionesSeProgramaYSeFinalizaConLasFirmas() {
+        Fixture f = inProgressOrder(0);
+        Technician t = f.tech();
+        ServiceOrder o = f.order();
+        assertTrue(o.scope().isEmpty());
+        assertEquals("ACCEPTED", sync(t, o, "APPLICATION", Map.of("lotId", f.lot().id().toString(), "quantity", "0.2", "area", "Toda la casa")).result());
+        sync(t, o, "SIGNATURE", Map.of("signer", "TECHNICIAN", "signerName", "Roberto Mendoza", "svgPath", "M1 1 L2 2"));
+        sync(t, o, "SIGNATURE", Map.of("signer", "CUSTOMER", "signerName", "Pedro Perez", "svgPath", "M1 1 L3 3"));
+        assertEquals("ACCEPTED", sync(t, o, "FINALIZE", Map.of()).result());
+        assertEquals(ServiceOrder.Status.FINALIZED, db.orders.get(o.id()).status());
+    }
+
+    @Test
     void flujoCompletoHastaFinalizarYPublicarEvento() {
         Fixture f = inProgressOrder(2);
         var st = f.order().scope();

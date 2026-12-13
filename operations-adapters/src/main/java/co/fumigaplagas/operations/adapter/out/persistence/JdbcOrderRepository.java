@@ -61,8 +61,9 @@ public class JdbcOrderRepository implements OrderRepository {
 
     @Override
     public Long priceOf(UUID orderId) {
-        return jdbc.query("SELECT price_cop FROM operations.service_order WHERE id = ?", (rs, i) -> (Long) rs.getObject(1, Long.class), orderId)
-                .stream().findFirst().orElse(null);
+        // queryForList: price_cop NULL (orden sin valor) no puede ir en un Optional
+        List<Long> price = jdbc.queryForList("SELECT price_cop FROM operations.service_order WHERE id = ?", Long.class, orderId);
+        return price.isEmpty() ? null : price.get(0);
     }
 
     @Override
