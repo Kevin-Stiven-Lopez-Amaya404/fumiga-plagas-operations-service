@@ -97,7 +97,8 @@ public class CustomerPortalController {
     public record SpeciesIndicator(String key, int thisMonth, int lastMonth) {}
 
     public record Indicators(int servicesThisMonth, int servicesFinalizedThisMonth, int openAlerts, List<SiteIndicator> sites,
-                             List<MonthIndicator> months, List<SpeciesIndicator> species, Integer baitAvgPct) {}
+                             List<MonthIndicator> months, List<SpeciesIndicator> species, Integer baitAvgPct,
+                             List<DashboardController.RangeCount> uvRanges) {}
 
     private static final List<String> SPECIES = List.of("flies", "mosquitoes", "moths", "wasps", "cockroaches", "ants", "spiders", "others");
 
@@ -157,7 +158,8 @@ public class CustomerPortalController {
                 .map(k -> species.stream().filter(s -> s.key().equals(k)).findFirst().orElse(new SpeciesIndicator(k, 0, 0))).toList());
         all.add(new SpeciesIndicator("rodents", ((Number) rodents.get("cur")).intValue(), ((Number) rodents.get("prev")).intValue()));
         Integer bait = rodents.get("bait") == null ? null : ((Number) rodents.get("bait")).intValue();
-        return new Indicators(scheduled, finalized, open, sites, months, all, bait);
+        var uvRanges = DashboardController.RangeCount.of(jdbc, "o.customer_id = ? AND o.site_id = ANY (?) AND o.scheduled_date >= ?", c, allowed, thisStart);
+        return new Indicators(scheduled, finalized, open, sites, months, all, bait, uvRanges);
     }
 
     public record Rating(int stars, String comment, java.time.Instant ratedAt) {}

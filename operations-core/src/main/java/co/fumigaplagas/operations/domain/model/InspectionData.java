@@ -2,19 +2,24 @@ package co.fumigaplagas.operations.domain.model;
 
 import co.fumigaplagas.operations.domain.OperationsException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * RN-OPS-05: el formulario de inspeccion depende del tipo de estacion. Valida y normaliza los datos que llegan del telefono.
- * EC: baitConsumptionPct (0|25|50|75|100), rodentCaptured, baitReplaced, stationStatus (GOOD|DAMAGED|MISSING|REPLACED)
- * UV: flies, mosquitoes, moths, wasps, others (conteos), lampStatus (OK|TUBE_BROKEN|NEEDS_CLEANING|BALLAST_FAILING)
+ * EC: baitConsumptionPct (0|25|50|75|100), evidence (NONE|ALIVE|DEAD|TRACES|GNAWED), baitReplaced, stationStatus (GOOD|DAMAGED|MISSING|REPLACED).
+ *     rodentCaptured se deriva de evidence (vivo o muerto = capturado); sin evidence se acepta rodentCaptured (apps viejas).
+ * UV: catchRange (0|1-25|26-50|51-75|76-100|100+; cliente 2026-12-12: el tecnico elige el rango y se grafica) o, en apps viejas,
+ *     conteos flies, mosquitoes, moths, wasps, others; lampStatus (OK|TUBE_BROKEN|NEEDS_CLEANING|BALLAST_FAILING)
  * TP: cockroaches, ants, spiders, others (conteos)
  * Todas: structuralBreach (opcional): hueco, puerta sin sello u otra via de ingreso de plagas.
  */
 public final class InspectionData {
     private static final Set<Integer> BAIT_LEVELS = Set.of(0, 25, 50, 75, 100);
     private static final Set<String> STATION_STATUS = Set.of("GOOD", "DAMAGED", "MISSING", "REPLACED");
+    public static final List<String> CATCH_RANGES = List.of("0", "1-25", "26-50", "51-75", "76-100", "100+");
+    private static final Set<String> EVIDENCE = Set.of("NONE", "ALIVE", "DEAD", "TRACES", "GNAWED");
     private static final Set<String> LAMP_STATUS = Set.of("OK", "TUBE_BROKEN", "NEEDS_CLEANING", "BALLAST_FAILING");
 
     private InspectionData() {}
@@ -27,12 +32,19 @@ public final class InspectionData {
                 int pct = integer(raw, "baitConsumptionPct");
                 if (!BAIT_LEVELS.contains(pct)) throw invalid("El consumo de cebo debe ser 0, 25, 50, 75 o 100%");
                 out.put("baitConsumptionPct", pct);
-                out.put("rodentCaptured", bool(raw, "rodentCaptured"));
+                if (raw.containsKey("evidence")) {
+                    String evidence = oneOf(raw, "evidence", EVIDENCE);
+                    out.put("evidence", evidence);
+                    out.put("rodentCaptured", evidence.equals("ALIVE") || evidence.equals("DEAD"));
+                } else {
+                    out.put("rodentCaptured", bool(raw, "rodentCaptured"));
+                }
                 out.put("baitReplaced", bool(raw, "baitReplaced"));
                 out.put("stationStatus", oneOf(raw, "stationStatus", STATION_STATUS));
             }
             case "UV" -> {
-                for (String k : new String[] {"flies", "mosquitoes", "moths", "wasps", "others"}) out.put(k, count(raw, k));
+                if (raw.containsKey("catchRange")) out.put("catchRange", oneOf(raw, "catchRange", Set.copyOf(CATCH_RANGES)));
+                else for (String k : new String[] {"flies", "mosquitoes", "moths", "wasps", "others"}) out.put(k, count(raw, k));
                 out.put("lampStatus", oneOf(raw, "lampStatus", LAMP_STATUS));
             }
             case "TP" -> {

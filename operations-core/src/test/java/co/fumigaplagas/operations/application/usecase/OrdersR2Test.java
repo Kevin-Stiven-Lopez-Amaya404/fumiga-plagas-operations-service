@@ -222,6 +222,20 @@ class OrdersR2Test {
     }
 
     @Test
+    void cliente_2026_12_12_rangoUvYEvidenciaDeRoedor() {
+        var ec = Map.<String, Object>of("baitConsumptionPct", 50, "evidence", "DEAD", "baitReplaced", true, "stationStatus", "GOOD");
+        assertEquals(true, InspectionData.validate("EC", ec).get("rodentCaptured")); // muerto = capturado
+        assertEquals(false, InspectionData.validate("EC", Map.of("baitConsumptionPct", 0, "evidence", "TRACES",
+                "baitReplaced", false, "stationStatus", "GOOD")).get("rodentCaptured"));
+        assertThrows(OperationsException.class, () -> InspectionData.validate("EC", Map.of("baitConsumptionPct", 0, "evidence", "X",
+                "baitReplaced", false, "stationStatus", "GOOD")));
+        var uv = InspectionData.validate("UV", Map.of("catchRange", "26-50", "lampStatus", "OK"));
+        assertEquals("26-50", uv.get("catchRange"));
+        assertEquals(null, uv.get("flies")); // con rango no se guardan conteos
+        assertThrows(OperationsException.class, () -> InspectionData.validate("UV", Map.of("catchRange", "30", "lampStatus", "OK")));
+    }
+
+    @Test
     void fotosIdempotentesYConLimiteDeTamano() {
         Fixture f = inProgressOrder(1);
         UUID photo = UUID.randomUUID();

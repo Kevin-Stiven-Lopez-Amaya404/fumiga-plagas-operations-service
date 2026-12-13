@@ -1,5 +1,6 @@
 package co.fumigaplagas.operations.adapter.in.rest;
 
+import co.fumigaplagas.operations.domain.model.InspectionData;
 import java.sql.Date;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -32,9 +33,19 @@ public class DashboardController {
 
     public record MonthCaptures(String month, int insects, int rodents) {}
 
+    /** Lamparas UV del mes por rango de capturas (cliente 2026-12-12: "que me grafique"); los rangos sin datos van en 0. */
+    public record RangeCount(String range, int lamps) {
+        static List<RangeCount> of(JdbcTemplate jdbc, String where, Object... args) {
+            Map<String, Integer> n = new LinkedHashMap<>();
+            jdbc.query("SELECT i.data->>'catchRange' AS r, count(*) AS n FROM operations.inspection i JOIN operations.service_order o ON o.id = i.order_id"
+                    + " WHERE i.data->>'catchRange' IS NOT NULL AND " + where + " GROUP BY 1", rs -> { n.put(rs.getString("r"), rs.getInt("n")); }, args);
+            return InspectionData.CATCH_RANGES.stream().map(r -> new RangeCount(r, n.getOrDefault(r, 0))).toList();
+        }
+    }
+
     public record Dashboard(LocalDate today, Map<String, Integer> todayByStatus, List<TechnicianDay> technicians, int unassignedUpcoming,
                             int monthScheduled, int monthFinalized, Map<String, Integer> openAlertsBySeverity, int overdueAlerts,
-                            List<Map<String, Object>> licenses, int lowStockProducts, List<MonthCaptures> captures) {}
+                            List<Map<String, Object>> licenses, int lowStockProducts, List<MonthCaptures> captures, List<RangeCount> uvRanges) {}
 
     @GetMapping("/api/v1/dashboard")
     public Dashboard dashboard() {
@@ -90,7 +101,8 @@ public class DashboardController {
                 (rs, i) -> new MonthCaptures(rs.getString("m"), rs.getInt("insects"), rs.getInt("rodents")),
                 Date.valueOf(month.minusMonths(5).atDay(1)));
 
-        return new Dashboard(today, byStatus, techs, unassigned, monthScheduled, monthFinalized, alerts, overdue, licenses, lowStock, captures);
+        List<RangeCount> uvRanges = RangeCount.of(jdbc, "o.scheduled_date BETWEEN ? AND ?", first, last);
+        return new Dashboard(today, byStatus, techs, unassigned, monthScheduled, monthFinalized, alerts, overdue, licenses, lowStock, captures, uvRanges);
     }
 
     private int count(String sql, Object... args) {
